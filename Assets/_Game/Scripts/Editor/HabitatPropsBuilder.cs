@@ -32,10 +32,11 @@ namespace RainbowZoo.Editor
         private static readonly Vector3 DishPosition = new Vector3(-1.2f, 0.02f, -1.2f);
         private static readonly Vector3 SceneryLocalPosition = new Vector3(1.1f, 0.02f, 0.6f); // anchor is at z=0.5 -> world z~1.1
 
-        private static readonly string[] Types = { "Farm", "Woodland", "Jungle", "Savanna", "Wetland", "Desert" };
+        private static readonly string[] Types = { "Farm", "Woodland", "Jungle", "Savanna", "Wetland", "Desert", "Fantasy" };
 
         // Which species live in which habitat type (AnimalDefinition ids == asset names minus "AnimalDefinition_").
-        // Mythicals (Unicorn, Whale, Mermaid, Dragon) are deliberately absent: they keep the shared base habitat.
+        // All mythicals (Unicorn, Whale, Mermaid, Dragon) share the Fantasy habitat. Run "Build Dragon Mythical"
+        // first so AnimalDefinition_Dragon exists.
         private static readonly Dictionary<string, string[]> Species = new Dictionary<string, string[]>
         {
             ["Farm"] = new[] { "BullA", "BullB", "MuleA", "MuleB", "BoarA", "BoarB", "BuffaloA", "BuffaloB", "Bison_A", "Peacock" },
@@ -44,6 +45,7 @@ namespace RainbowZoo.Editor
             ["Savanna"] = new[] { "Lion", "Lioness", "Giraffe", "ElephantA", "ElephantB", "Rhino", "Kangaroo" },
             ["Wetland"] = new[] { "Hippo", "CrocodileA", "CrocodileB", "Turtle", "Flamingo", "PlatypusA", "PlatypusB", "Otter_A" },
             ["Desert"] = new[] { "Camel_A", "Camel_B", "Armadillo_A", "Armadillo_B", "Meerkat" },
+            ["Fantasy"] = new[] { "Unicorn", "Whale", "Mermaid", "Dragon" },
         };
 
         [MenuItem("Rainbow Zoo/Content/Build Habitat Props")]

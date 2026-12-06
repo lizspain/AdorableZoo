@@ -5,7 +5,7 @@ namespace RainbowZoo.Editor
 {
     /// <summary>
     /// Builds one "food bits pouring out of a bag" particle prefab per habitat type from the FoodBits sprite sheet
-    /// (a 4-column x 6-row grid; each row is one habitat's food, top to bottom in HabitatOrder). The prefab is a
+    /// (a 4-column x 7-row grid; each row is one habitat's food, top to bottom in HabitatOrder). The prefab is a
     /// short downward stream -- it plays once when instantiated or when Play() is called from the bag's PourPoint,
     /// and the pieces fall under gravity into the bowl. Idempotent: safe to re-run.
     /// </summary>
@@ -17,7 +17,7 @@ namespace RainbowZoo.Editor
         private const int Columns = 4;
 
         // Row order in the sprite sheet, top to bottom.
-        private static readonly string[] HabitatOrder = { "Farm", "Woodland", "Jungle", "Savanna", "Wetland", "Desert" };
+        private static readonly string[] HabitatOrder = { "Farm", "Woodland", "Jungle", "Savanna", "Wetland", "Desert", "Fantasy" };
 
         [MenuItem("Rainbow Zoo/Content/Build Food Pour VFX")]
         private static void BuildAll()
