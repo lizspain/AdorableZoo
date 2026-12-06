@@ -15,12 +15,15 @@ MonoBehaviour:
   id: GorillaB
   displayName: Gorilla B
   animalPrefab: {fileID: 3408895010891206196, guid: 19c0c97024c7b4045a5c1046eaa5da3d, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 727030538952789187, guid: 829a08836a9f1524ab44aa3aaf3fb40a, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 6471974180771632385, guid: 19c0c97024c7b4045a5c1046eaa5da3d, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: 5122630579731959566, guid: b18356fdeb3759446ac325c52b4de252, type: 3}
+    materials:
+    - {fileID: 2100000, guid: bfe600d756babad4cbb91a5ff08db9c9, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

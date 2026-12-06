@@ -15,12 +15,15 @@ MonoBehaviour:
   id: Mermaid
   displayName: Mermaid
   animalPrefab: {fileID: 2537925668602540306, guid: 7abac47f208328248b759a2ceeba6ee0, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 4177137561059740602, guid: ec6eab33016b10042b574fcc1dca4a61, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 6635616401056023861, guid: 7abac47f208328248b759a2ceeba6ee0, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: -483453018142019291, guid: 2c97a17c013059743baee89eeb472900, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 39578e6c2b165f943b3ba9ea8b4019ad, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

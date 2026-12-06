@@ -15,14 +15,15 @@ MonoBehaviour:
   id: White Cat
   displayName: Cat
   animalPrefab: {fileID: 1186309466760236, guid: e345193c428d146cd96f6d5f842ebfac, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 7150327039377445140, guid: 3216e6bfa036e074892bbdc9fd828df7, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 4739132225242444, guid: e345193c428d146cd96f6d5f842ebfac, type: 3}
   toyAttachmentOffset: {x: -0, y: -0.0699, z: 0.0406}
   toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: 8669066235634228340, guid: f3340a052b04fcc4d9d5a1bccd79ecd4, type: 3}
+    materials:
+    - {fileID: 2100000, guid: ccff057971076b64baf0cae2175a4fd1, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

@@ -15,12 +15,15 @@ MonoBehaviour:
   id: MuleA
   displayName: Mule A
   animalPrefab: {fileID: 2423870875027167228, guid: bdba9a308952f456ca5d26f1b69e7ab7, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 7150327039377445140, guid: 3216e6bfa036e074892bbdc9fd828df7, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 1786973212804888586, guid: bdba9a308952f456ca5d26f1b69e7ab7, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: 8669066235634228340, guid: f3340a052b04fcc4d9d5a1bccd79ecd4, type: 3}
+    materials:
+    - {fileID: 2100000, guid: ccff057971076b64baf0cae2175a4fd1, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

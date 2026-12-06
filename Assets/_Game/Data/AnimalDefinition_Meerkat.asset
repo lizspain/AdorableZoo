@@ -15,12 +15,15 @@ MonoBehaviour:
   id: Meerkat
   displayName: Meerkat
   animalPrefab: {fileID: 7831356342023217224, guid: 07fbb2ee449e046efa5c5e65ccbc1805, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 1964859389154673547, guid: 455289b7be8cc304aaa1db8aeafb7fbf, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 2321628394920382351, guid: 07fbb2ee449e046efa5c5e65ccbc1805, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: 6875617318477837797, guid: f311677b77421984db4977d3990f6aad, type: 3}
+    materials:
+    - {fileID: 2100000, guid: c9ed57ba37bac1f46b10915569dcd137, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: JuiceVfxLibrary
+  m_EditorClassIdentifier: Game.Runtime:RainbowZoo.Core:JuiceVfxLibrary
+  entries:
+  - kind: 0
+    prefab: {fileID: 3793616951575619804, guid: daae276a220f839438d6d7860920706c, type: 3}
+  - kind: 1
+    prefab: {fileID: 5486964460219855903, guid: 85c07f352b265d3418013efc47c01eab, type: 3}
+  - kind: 2
+    prefab: {fileID: 1803486144512843432, guid: ac439c72990a9af4089a0624345aaa2b, type: 3}
+  - kind: 3
+    prefab: {fileID: 2695870432423458522, guid: e90b6af6e9b252f469551f4e2559624e, type: 3}
+  - kind: 4
+    prefab: {fileID: 3443858571152118545, guid: df4b49206f340a14d87ac0948a511d76, type: 3}
+  - kind: 5
+    prefab: {fileID: 1530532720311993275, guid: 79daa3d5ea3735d43810ec3bdf72b153, type: 3}
+  - kind: 6
+    prefab: {fileID: 2885296187429128786, guid: 73b05d743d3a34e4faaec0111620d9cc, type: 3}
+  - kind: 7
+    prefab: {fileID: 2463520452011432062, guid: 53a45bacda6ec41489ee59380997038b, type: 3}
+  - kind: 8
+    prefab: {fileID: 70503321905597299, guid: d971ac40308bbd34a8f04dbe5683984f, type: 3}
+  - kind: 9
+    prefab: {fileID: 3130868187921811900, guid: 7e2a9d2dfeb917d4f92a526a450df6ff, type: 3}
+  - kind: 10
+    prefab: {fileID: 1627761765697172815, guid: 7e7d163d8fd89c247894906719f6ac8a, type: 3}
+  - kind: 11
+    prefab: {fileID: 1098960775421778679, guid: fe30990babd65364186295d2fa3cbcda, type: 3}
+  - kind: 12
+    prefab: {fileID: 3238111003905720674, guid: 82e0996cc813a994ab1b0733256c4ca2, type: 3}
+  - kind: 13
+    prefab: {fileID: 538589085251267588, guid: 2f72997fd5d89ab4c90759cfb17e71db, type: 3}
+  - kind: 14
+    prefab: {fileID: 1723060494755819000, guid: 0e648f55502f87a4e8a8f4a6ec5bd4a4, type: 3}
+  - kind: 15
+    prefab: {fileID: 2974503947986326504, guid: 328db481ee635094db166de186d84f5a, type: 3}

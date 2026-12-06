@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ad03985c40751346866a5c2c78de19e, type: 3}
+  m_Name: AnimalDefinition_Dragon
+  m_EditorClassIdentifier: Game.Runtime::RainbowZoo.Core.AnimalDefinition
+  id: Dragon
+  displayName: Dragon
+  animalPrefab: {fileID: 1896965268681137876, guid: 20254f185c371e544bbd8a08ce65d4be, type: 3}
+  habitatPrefabOverride: {fileID: 4177137561059740602, guid: ec6eab33016b10042b574fcc1dca4a61, type: 3}
+  animatorController: {fileID: 0}
+  attachmentPoint: {fileID: 2285720174135217464, guid: 20254f185c371e544bbd8a08ce65d4be, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
+  toyAppearance:
+    mesh: {fileID: -483453018142019291, guid: 2c97a17c013059743baee89eeb472900, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 39578e6c2b165f943b3ba9ea8b4019ad, type: 2}
+  petVfx: {fileID: 0}
+  playVfx: {fileID: 0}
+  feedVfx: {fileID: 0}
+  celebrationVfx: {fileID: 0}
+  petSfx: {fileID: 0}
+  playSfx: {fileID: 0}
+  feedSfx: {fileID: 0}
+  celebrationSfx: {fileID: 0}
+  isMythical: 1
+  rarityTag: standard
+  isIntroductory: 0

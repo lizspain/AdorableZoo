@@ -15,14 +15,15 @@ MonoBehaviour:
   id: Whale
   displayName: Whale
   animalPrefab: {fileID: 7924157428421405555, guid: 40f989d33b3b2464099c4786b18c4078, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 4177137561059740602, guid: ec6eab33016b10042b574fcc1dca4a61, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 4484445931023574398, guid: 40f989d33b3b2464099c4786b18c4078, type: 3}
   toyAttachmentOffset: {x: -0, y: -0.1743, z: 0.1144}
   toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: -483453018142019291, guid: 2c97a17c013059743baee89eeb472900, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 39578e6c2b165f943b3ba9ea8b4019ad, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

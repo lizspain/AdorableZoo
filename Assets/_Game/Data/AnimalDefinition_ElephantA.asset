@@ -15,14 +15,15 @@ MonoBehaviour:
   id: ElephantA
   displayName: Elephant A
   animalPrefab: {fileID: 1422595996776912, guid: 6430e88481a5848a3a756beaf3f35b9a, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 2540486399510608944, guid: c028765533d44b64c996ae96ab9e67d0, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 4299837541599496, guid: 6430e88481a5848a3a756beaf3f35b9a, type: 3}
   toyAttachmentOffset: {x: 0, y: -0.1316, z: 0.0099}
   toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: 784190733524035086, guid: e8f1cdafd18659c459b43b8aa7318903, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 74118d0729bd7124e941aca6c0e692d8, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}

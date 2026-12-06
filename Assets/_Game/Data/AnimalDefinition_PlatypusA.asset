@@ -15,12 +15,15 @@ MonoBehaviour:
   id: PlatypusA
   displayName: Platypus A
   animalPrefab: {fileID: 4118459420303990906, guid: 8ce08e67d76cf484d965a21cfdd1cecf, type: 3}
-  habitatPrefabOverride: {fileID: 0}
+  habitatPrefabOverride: {fileID: 1919632905624167043, guid: 6891e74a84b6bf841bb1a28114a4c505, type: 3}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 5660655911954322225, guid: 8ce08e67d76cf484d965a21cfdd1cecf, type: 3}
+  toyAttachmentOffset: {x: 0, y: 0, z: 0}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
-    mesh: {fileID: 0}
-    materials: []
+    mesh: {fileID: -3650034569857285051, guid: 8f27eed0fe70dff479ddf687f36847d8, type: 3}
+    materials:
+    - {fileID: 2100000, guid: b4047b4945d798240b8852661b76e853, type: 2}
   petVfx: {fileID: 0}
   playVfx: {fileID: 0}
   feedVfx: {fileID: 0}
