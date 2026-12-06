@@ -9,11 +9,13 @@ using UnityEngine;
 namespace RainbowZoo.Editor
 {
     /// <summary>
-    /// One-shot builder that wires the per-habitat-type props (food bowl, toy, scenery -- low-poly FBX + base-colour
-    /// texture under Assets/_Game/Models/Habitats/&lt;Type&gt;) into the game: importer settings, materials (cloned
-    /// from the Unicorn's so they render like every other animal), a Habitat_&lt;Type&gt; prefab variant of
-    /// Habitat_Base (bowl replaces the FoodDish primitive, scenery parented under DecorationAnchor), and every
-    /// species' AnimalDefinition (habitatPrefabOverride + toyAppearance). Idempotent: safe to re-run.
+    /// One-shot builder that wires the per-habitat-type props (full + empty food bowl, toy, scenery -- low-poly FBX +
+    /// base-colour texture under Assets/_Game/Models/Habitats/&lt;Type&gt;; Farm scenery is hay bales) into the game:
+    /// importer settings, materials (cloned from the Unicorn's so they render like every other animal), a tiled
+    /// ground material from &lt;Type&gt;_Ground.png, the burlap FoodBag prefab (Models/Props/FoodBag.fbx), a
+    /// Habitat_&lt;Type&gt; prefab variant of Habitat_Base (bowl replaces the FoodDish primitive with a FoodBowlVisual
+    /// that swaps full/empty, scenery parented under DecorationAnchor), and every species' AnimalDefinition
+    /// (habitatPrefabOverride + toyAppearance). Idempotent: safe to re-run.
     /// </summary>
     public static class HabitatPropsBuilder
     {
