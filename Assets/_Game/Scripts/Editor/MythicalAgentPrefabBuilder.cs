@@ -28,7 +28,9 @@ namespace RainbowZoo.Editor
             Build("Agent-Mermaid", "Assets/Suriyun/Cat_Mermaid/Prefab/CatmermaidA.prefab", "Assets/_Game/Animators/Controller_Mermaid.controller");
         }
 
-        private static void Build(string agentName, string cosmeticPrefabPath, string controllerPath)
+        /// <param name="materialOverride">Optional. When set, every Renderer on the cosmetic model gets this material
+        /// (used for models imported with material import disabled, e.g. the Dragon).</param>
+        internal static void Build(string agentName, string cosmeticPrefabPath, string controllerPath, Material materialOverride = null)
         {
             var cosmeticPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(cosmeticPrefabPath);
             if (cosmeticPrefab == null)
@@ -67,6 +69,16 @@ namespace RainbowZoo.Editor
                 return;
             }
             animator.runtimeAnimatorController = controller;
+
+            if (materialOverride != null)
+            {
+                foreach (var r in cosmeticInstance.GetComponentsInChildren<Renderer>())
+                {
+                    var mats = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = materialOverride;
+                    r.sharedMaterials = mats;
+                }
+            }
 
             // Real rendered bounds (world-space; the instance sits at the origin right now) drive
             // sizing instead of guessed constants, since a mermaid and a whale are wildly different sizes.
