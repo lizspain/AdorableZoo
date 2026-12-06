@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RainbowZoo.Animals;
 using RainbowZoo.Core;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -25,6 +26,7 @@ namespace RainbowZoo.Editor
         // Local-space placement inside Habitat_Base (floor is +/-2, top surface y=0.02; FoodDish sits at (-1.2,-1.2),
         // ToyDropPoint at (0,-1)). Scenery goes in the far (+Z) corner so it never hides the animal or the dish.
         private const float DishScale = 0.8f;
+        private const float GroundTiles = 2f; // texture repeats across the 4x4 Floor (cube UVs are 0-1 per face)
         private static readonly Vector3 DishPosition = new Vector3(-1.2f, 0.02f, -1.2f);
         private static readonly Vector3 SceneryLocalPosition = new Vector3(1.1f, 0.02f, 0.6f); // anchor is at z=0.5 -> world z~1.1
 
@@ -53,19 +55,23 @@ namespace RainbowZoo.Editor
                 return;
             }
 
+            BuildFoodBag(template);
+
             int built = 0, wired = 0;
             foreach (var type in Types)
             {
-                var bowl = LoadProp(type, "FoodBowl", template);
+                var bowlFull = LoadProp(type, "FoodBowl_Full", template);
+                var bowlEmpty = LoadProp(type, "FoodBowl_Empty", template);
                 var toy = LoadProp(type, "Toy", template);
                 var scenery = LoadProp(type, "Scenery", template);
-                if (bowl.mesh == null || toy.mesh == null || scenery.mesh == null)
+                var ground = BuildGroundMaterial(type, template);
+                if (bowlFull.mesh == null || bowlEmpty.mesh == null || toy.mesh == null || scenery.mesh == null || ground == null)
                 {
-                    Debug.LogError($"[HabitatPropsBuilder] {type}: one or more props missing under {ModelRoot}/{type} -- skipped.");
+                    Debug.LogError($"[HabitatPropsBuilder] {type}: one or more props (full/empty bowl, toy, scenery, ground texture) missing under {ModelRoot}/{type} -- skipped.");
                     continue;
                 }
 
-                var habitatPrefab = BuildHabitatVariant(type, baseHabitat, bowl, scenery);
+                var habitatPrefab = BuildHabitatVariant(type, baseHabitat, bowlFull, bowlEmpty, scenery, ground);
                 if (habitatPrefab == null) continue;
                 built++;
 
@@ -86,10 +92,11 @@ namespace RainbowZoo.Editor
             public Material material;
         }
 
-        private static Prop LoadProp(string type, string kind, Material template)
+        private static Prop LoadProp(string type, string kind, Material template) =>
+            LoadPropAt($"{ModelRoot}/{type}", $"{type}_{kind}", template);
+
+        private static Prop LoadPropAt(string dir, string name, Material template)
         {
-            string name = $"{type}_{kind}";
-            string dir = $"{ModelRoot}/{type}";
             string fbx = $"{dir}/{name}.fbx";
             string texPath = $"{dir}/{name}_BaseColor.png";
 
@@ -128,7 +135,72 @@ namespace RainbowZoo.Editor
             return new Prop { mesh = mesh, material = material };
         }
 
-        private static GameObject BuildHabitatVariant(string type, GameObject baseHabitat, Prop bowl, Prop scenery)
+        /// <summary>Seamless ground texture -> tiled material for the habitat's Floor (null if the texture is missing).</summary>
+        private static Material BuildGroundMaterial(string type, Material template)
+        {
+            string dir = $"{ModelRoot}/{type}";
+            string texPath = $"{dir}/{type}_Ground.png";
+            AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceSynchronousImport);
+            if (AssetImporter.GetAtPath(texPath) is TextureImporter importer)
+            {
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 512;
+                importer.SaveAndReimport();
+            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (texture == null) return null;
+
+            string matPath = $"{dir}/{type}_Ground.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (material == null)
+            {
+                material = new Material(template);
+                AssetDatabase.CreateAsset(material, matPath);
+            }
+
+            foreach (var prop in material.GetTexturePropertyNames()) material.SetTexture(prop, null);
+            var tiling = new Vector2(GroundTiles, GroundTiles);
+            foreach (var slot in new[] { "_BaseMap", "_MainTex" })
+            {
+                if (!material.HasProperty(slot)) continue;
+                material.SetTexture(slot, texture);
+                material.SetTextureScale(slot, tiling);
+            }
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>Burlap food-bag prop (for the bowl-filling animation): imports the FBX and saves FoodBag.prefab.</summary>
+        private static void BuildFoodBag(Material template)
+        {
+            const string dir = "Assets/_Game/Models/Props";
+            const string fbx = dir + "/FoodBag.fbx";
+            const string prefabPath = "Assets/_Game/Prefabs/FoodBag.prefab";
+            if (AssetDatabase.LoadAssetAtPath<Object>(fbx) == null)
+            {
+                Debug.LogWarning($"[HabitatPropsBuilder] No food bag at '{fbx}' -- skipped.");
+                return;
+            }
+            var bag = LoadPropAt(dir, "FoodBag", template);
+            if (bag.mesh == null) return;
+
+            var go = new GameObject("FoodBag");
+            go.AddComponent<MeshFilter>().sharedMesh = bag.mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = bag.material;
+
+            // Where the food comes out: the middle of the open top (FoodPour_* VFX prefabs get parented/placed here).
+            var pourPoint = new GameObject("PourPoint");
+            pourPoint.transform.SetParent(go.transform, false);
+            var bounds = bag.mesh.bounds;
+            pourPoint.transform.localPosition = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            Object.DestroyImmediate(go);
+        }
+
+        private static GameObject BuildHabitatVariant(string type, GameObject baseHabitat, Prop bowlFull, Prop bowlEmpty, Prop scenery, Material ground)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/_Game", "Prefabs");
 
@@ -146,15 +218,26 @@ namespace RainbowZoo.Editor
                 }
 
                 // Food bowl: swap the cylinder primitive's mesh/material; keep the object (HabitatRuntime finds it by name).
-                dish.GetComponent<MeshFilter>().sharedMesh = bowl.mesh;
-                dish.GetComponent<MeshRenderer>().sharedMaterial = bowl.material;
+                // FoodBowlVisual keeps both the full and empty versions so feed animations can swap between them.
+                dish.GetComponent<MeshFilter>().sharedMesh = bowlFull.mesh;
+                dish.GetComponent<MeshRenderer>().sharedMaterial = bowlFull.material;
                 dish.localPosition = DishPosition;
                 dish.localScale = Vector3.one * DishScale;
                 foreach (var c in dish.GetComponents<Collider>()) Object.DestroyImmediate(c);
                 var box = dish.gameObject.AddComponent<BoxCollider>();
                 box.isTrigger = true; // same as the primitive's: InputRouter raycasts still hit it, the animal walks through
-                box.center = bowl.mesh.bounds.center;
-                box.size = bowl.mesh.bounds.size;
+                var bounds = bowlFull.mesh.bounds;
+                bounds.Encapsulate(bowlEmpty.mesh.bounds);
+                box.center = bounds.center;
+                box.size = bounds.size;
+                var visual = dish.gameObject.GetComponent<FoodBowlVisual>();
+                if (visual == null) visual = dish.gameObject.AddComponent<FoodBowlVisual>();
+                visual.Configure(bowlEmpty.mesh, bowlEmpty.material, bowlFull.mesh, bowlFull.material);
+
+                // Ground: the shared Floor cube gets this habitat's seamless tiling texture.
+                var floor = root.transform.Find("Floor");
+                if (floor != null) floor.GetComponent<MeshRenderer>().sharedMaterial = ground;
+                else Debug.LogWarning($"[HabitatPropsBuilder] Habitat_Base has no Floor -- Habitat_{type} keeps the default ground.");
 
                 // Scenery: render-only (no collider), on Ignore Raycast so taps pass through to Floor/FoodDish, and
                 // excluded from the habitat's NavMesh bake so animals don't path across its roof.
