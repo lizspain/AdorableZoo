@@ -151,6 +151,7 @@ namespace RainbowZoo.Core
             if (!worldPoint.HasValue) return;
 
             toy.BeginHold(worldPoint.Value);
+            pressedHabitat.Animal?.WakeFromSleep(); // picking up the toy is an interaction with the habitat
             playModeActive = true;
             holdStartPoint = worldPoint.Value;
             lastDragPoint = worldPoint.Value;
@@ -196,6 +197,11 @@ namespace RainbowZoo.Core
                 {
                     FocusCameraOnPressedHabitat();
                 }
+            }
+            else if (pressedHabitat != null)
+            {
+                // A tap on bare habitat floor: nothing to pet or feed, but it still disturbs a sleeping animal.
+                pressedHabitat.Animal?.WakeFromSleep();
             }
 
             pressedAnimal = null;

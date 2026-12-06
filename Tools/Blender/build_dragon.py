@@ -251,16 +251,24 @@ def eat(t):
     for s in 'LR':
         set_rot(f'WingUpper_{s}', (0, (1 if s == 'L' else -1) * 5 * env, 0))
 def rest(t):
-    # happy: wings flutter, body wiggle, tail wag
+    # Sleeping dragon (also the Pet pose): belly on the ground, legs folded under, wings tucked, head resting low,
+    # tail curled, slow breathing.  Same Rest slot every vendor animal uses for lying down.
+    drop = Vector((0, 0, -0.05 * SCALE))                      # armature-space drop of the whole body
+    pose['Root'].location = rest3['Root'].inverted() @ drop
+    breathe = sine(t, 0, 1.0)
+    for kind, up_deg, fold_deg in (('Front', -55, 95), ('Hind', -70, -95)):
+        for s in 'LR':
+            set_rot(f'{kind}Upper_{s}', (up_deg, 0, 0))
+            set_rot(f'{kind}Lower_{s}', (fold_deg, 0, 0))
+    set_rot('Spine', (2 * breathe, 0, 0))
+    set_rot('Chest', (3 * breathe, 0, 6))
+    set_rot('Neck', (38 + 2 * breathe, 0, 14))
+    set_rot('Head', (24, 0, 10))
+    for i in range(1, 5): set_rot(f'Tail{i}', (0, 0, 24 + 2 * breathe))
     for s in 'LR':
         sg = 1 if s == 'L' else -1
-        set_rot(f'WingUpper_{s}', (0, sg * sine(3 * t, 0, 35), 0))
-        set_rot(f'WingLower_{s}', (0, sg * sine(3 * t, 0.9, 25), 0))
-    pose['Root'].location = (0, 0, abs(sine(3 * t, 0, 0.02)))
-    set_rot('Spine', (0, sine(2 * t, 0, 3), sine(2 * t, 0, 4)))
-    set_rot('Neck', (sine(2 * t, 1.0, 4), 0, sine(2 * t, 0.5, 8)))
-    set_rot('Head', (sine(2 * t, 1.5, 5), sine(2 * t, 0, 6), 0))
-    for i in range(1, 5): set_rot(f'Tail{i}', (0, 0, sine(4 * t, -0.5 * i, 16)))
+        set_rot(f'WingUpper_{s}', (0, sg * (-18 + 2 * breathe), 0))
+        set_rot(f'WingLower_{s}', (0, sg * -24, 0))
 def jump(t):
     # 0-0.25 crouch, 0.25-0.6 launch/air with wings open, 0.6-1 land and settle
     def smooth(a, b, x): x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x)

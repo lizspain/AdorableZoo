@@ -18,7 +18,7 @@ namespace RainbowZoo.Animals
     [RequireComponent(typeof(ControllerPetZoo))]
     public sealed class AnimalController : MonoBehaviour
     {
-        private enum State { IdleWander, Reacting, Chasing }
+        private enum State { IdleWander, Reacting, Chasing, Sleeping }
         private enum QueuedInteraction { None, Pet, Feed }
 
         [SerializeField] private float wanderRadius = 1.6f;
@@ -47,6 +47,15 @@ namespace RainbowZoo.Animals
         [SerializeField] private float maxWaitForBowlSeconds = 4f;
         [Tooltip("Safety valve per carry-around leg -- same reasoning as chaseTimeoutSeconds.")]
         [SerializeField] private float playCarryAroundLegTimeoutSeconds = 1.5f;
+        [Header("Sleep")]
+        [Tooltip("Chance, each time the animal finishes a wander leg and its short pause, that it lies down for a nap instead of wandering on.")]
+        [Range(0f, 1f)] [SerializeField] private float sleepChance = 0.35f;
+        [SerializeField] private float minSleepSeconds = 10f;
+        [SerializeField] private float maxSleepSeconds = 30f;
+        [Tooltip("How long the get-up transition is given before the animal wanders (or reacts to whatever woke it).")]
+        [SerializeField] private float sleepWakeSeconds = 0.7f;
+        [Tooltip("Seconds between the little snore bubbles floating up while it sleeps (random between the two).")]
+        [SerializeField] private Vector2 snoreBubbleSeconds = new Vector2(1.8f, 3.2f);
 
         private ControllerPetZoo controllerPetZoo;
         private NavMeshAgent agent;
@@ -67,6 +76,8 @@ namespace RainbowZoo.Animals
         private float lastFeedTime = float.NegativeInfinity;
         private bool suppressNextJumpSfx;
         private bool isSimplified;
+        private float sleepEndTime;
+        private Coroutine snoreRoutine;
 
         public AnimalDefinition Definition => definition;
 
@@ -163,6 +174,13 @@ namespace RainbowZoo.Animals
                 PollAnimatorAudio(); // always runs, independent of our own state machine below
             }
 
+            if (initialized && state == State.Sleeping)
+            {
+                // Off-camera animals hold their nap rather than burning through it where nobody can see.
+                if (!isSimplified && Time.time >= sleepEndTime) WakeFromSleep();
+                return;
+            }
+
             if (!initialized || state != State.IdleWander || agent == null || !agent.isOnNavMesh || isSimplified) return;
 
             if (waitingAtWaypoint)
@@ -171,7 +189,8 @@ namespace RainbowZoo.Animals
                 if (pauseTimer <= 0f)
                 {
                     waitingAtWaypoint = false;
-                    PickNewWanderDestination();
+                    if (UnityEngine.Random.value < sleepChance) BeginSleep();
+                    else PickNewWanderDestination();
                 }
                 return;
             }
@@ -203,7 +222,8 @@ namespace RainbowZoo.Animals
             switch (current)
             {
                 case "Rest":
-                    AudioDirector.Instance.PlaySfx(audioSource, definition.PetSfx);
+                    // The same Rest animation is the nap pose, which shouldn't make the pet sound.
+                    if (state != State.Sleeping) AudioDirector.Instance.PlaySfx(audioSource, definition.PetSfx);
                     break;
                 case "Eat":
                     AudioDirector.Instance.PlaySfx(audioSource, definition.FeedSfx);
@@ -246,7 +266,14 @@ namespace RainbowZoo.Animals
             if (Time.time - lastPetTime < economyConfig.PetLockSeconds) return false;
             lastPetTime = Time.time;
 
-            if (state == State.IdleWander)
+            if (state == State.Sleeping)
+            {
+                // Already lying down in the Rest pose: the brush simply arrives over the sleeper, who then jumps up happy.
+                EndSleepKeepingPose();
+                if (definition != null && AudioDirector.Instance != null) AudioDirector.Instance.PlaySfx(audioSource, definition.PetSfx);
+                BeginPet();
+            }
+            else if (state == State.IdleWander)
             {
                 BeginPet();
             }
@@ -263,7 +290,13 @@ namespace RainbowZoo.Animals
             if (Time.time - lastFeedTime < economyConfig.FeedLockSeconds) return false;
             lastFeedTime = Time.time;
 
-            if (state == State.IdleWander)
+            if (state == State.Sleeping)
+            {
+                // Wake up first; the queued Feed fires as soon as the get-up transition is done.
+                queuedInteraction = QueuedInteraction.Feed;
+                WakeFromSleep();
+            }
+            else if (state == State.IdleWander)
             {
                 BeginFeed();
             }
@@ -272,6 +305,63 @@ namespace RainbowZoo.Animals
                 queuedInteraction = QueuedInteraction.Feed;
             }
             return true;
+        }
+
+        // ---- Sleep ------------------------------------------------------------------------------
+        // A nap is the species' own Rest animation (every vendor controller's Rest clip is a lie-down loop) held for
+        // 10-30 s, with a snore bubble now and then. Pet reuses that same pose, so petting a sleeper needs no transition.
+
+        private void BeginSleep()
+        {
+            if (controllerPetZoo == null || controllerPetZoo.mecanim == null) { PickNewWanderDestination(); return; }
+
+            state = State.Sleeping;
+            sleepEndTime = Time.time + UnityEngine.Random.Range(minSleepSeconds, maxSleepSeconds);
+            if (agent != null && agent.isOnNavMesh) agent.ResetPath();
+            controllerPetZoo.mecanim.SetBool(ParamResting, true);
+            snoreRoutine = StartCoroutine(SnoreBubbles());
+        }
+
+        /// <summary>
+        /// Ends a nap because the player interacted with this animal or its habitat (also called by InputRouter/ToyController
+        /// for habitat taps and toy holds). Gets up, then carries on -- with whatever interaction was queued, or wandering.
+        /// </summary>
+        public void WakeFromSleep()
+        {
+            if (state != State.Sleeping) return;
+            StopSnoring();
+            controllerPetZoo.mecanim.SetBool(ParamResting, false);
+            state = State.Reacting; // keeps new interactions queued until the get-up transition is done
+            StartCoroutine(FinishWake());
+        }
+
+        private IEnumerator FinishWake()
+        {
+            yield return new WaitForSeconds(sleepWakeSeconds);
+            state = State.IdleWander;
+            ResumeAfterFree();
+        }
+
+        /// <summary>Leaves the sleeping state without touching the Rest pose (the caller carries straight on in it).</summary>
+        private void EndSleepKeepingPose()
+        {
+            StopSnoring();
+            state = State.Reacting;
+        }
+
+        private void StopSnoring()
+        {
+            if (snoreRoutine != null) StopCoroutine(snoreRoutine);
+            snoreRoutine = null;
+        }
+
+        private IEnumerator SnoreBubbles()
+        {
+            while (true)
+            {
+                yield return new WaitForSeconds(UnityEngine.Random.Range(snoreBubbleSeconds.x, snoreBubbleSeconds.y));
+                if (!isSimplified) JuiceVfx.Play(JuiceKind.Bubble, transform.position + Vector3.up * 0.7f);
+            }
         }
 
         private void BeginPet()
@@ -309,6 +399,20 @@ namespace RainbowZoo.Animals
         public void PlayCelebration()
         {
             suppressNextJumpSfx = true;
+            if (state == State.Sleeping)
+            {
+                // Rest has no direct transition into Jump: get up first, then celebrate with everyone else.
+                WakeFromSleep();
+                StartCoroutine(CelebrateAfterWake());
+                return;
+            }
+            controllerPetZoo.Jump();
+            JuiceVfx.Play(JuiceKind.Coin, transform.position + Vector3.up * 0.8f);
+        }
+
+        private IEnumerator CelebrateAfterWake()
+        {
+            yield return new WaitForSeconds(sleepWakeSeconds);
             controllerPetZoo.Jump();
             JuiceVfx.Play(JuiceKind.Coin, transform.position + Vector3.up * 0.8f);
         }
@@ -350,6 +454,7 @@ namespace RainbowZoo.Animals
         /// </summary>
         public void ChaseAndFetchToy(Transform toy, Transform dropPoint, Action onDropped)
         {
+            WakeFromSleep();
             StartCoroutine(WaitThenChase(toy, dropPoint, onDropped));
         }
 
