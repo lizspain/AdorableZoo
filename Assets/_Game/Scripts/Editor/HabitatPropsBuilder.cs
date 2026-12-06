@@ -134,7 +134,7 @@ namespace RainbowZoo.Editor
             Debug.Log($"[HabitatPropsBuilder] Built {built} habitat prefabs, wired {wired} AnimalDefinitions (habitat override + toy skin).");
         }
 
-        private struct Prop
+        internal struct Prop
         {
             public Mesh mesh;
             public Material material;
@@ -143,7 +143,7 @@ namespace RainbowZoo.Editor
         private static Prop LoadProp(string type, string kind, Material template) =>
             LoadPropAt($"{ModelRoot}/{type}", $"{type}_{kind}", template);
 
-        private static Prop LoadPropAt(string dir, string name, Material template)
+        internal static Prop LoadPropAt(string dir, string name, Material template)
         {
             string fbx = $"{dir}/{name}.fbx";
             string texPath = $"{dir}/{name}_BaseColor.png";

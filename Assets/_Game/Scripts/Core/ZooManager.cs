@@ -30,6 +30,7 @@ namespace RainbowZoo.Core
         private readonly ZooLayoutState layoutState = new ZooLayoutState();
         private readonly ZooCareMeterState careMeterState = new ZooCareMeterState();
         private readonly List<GameObject> instantiatedHabitats = new List<GameObject>();
+        private HabitatDividers dividers;
         private OfferGenerator offerGenerator;
         private int debugPoolCursor;
         private bool isRestoringFromSave;
@@ -201,6 +202,8 @@ namespace RainbowZoo.Core
             var habitat = Instantiate(prefab, worldPosition, Quaternion.identity, transform);
             habitat.name = $"Habitat_{definition.Id}_{plot}";
             instantiatedHabitats.Add(habitat);
+            dividers ??= new HabitatDividers(transform, PlotToWorld);
+            dividers.OnHabitatPlaced(plot);
 
             BakeHabitatNavMesh(habitat);
             SpawnAnimal(definition, habitat, worldPosition);
