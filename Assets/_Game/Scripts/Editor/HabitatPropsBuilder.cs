@@ -59,7 +59,10 @@ namespace RainbowZoo.Editor
                 return;
             }
 
-            BuildFoodBag(template);
+            // Feed/pet effects first, so every habitat variant can point at them.
+            FoodPourVfxBuilder.Build();
+            var juice = JuiceVfxBuilder.Build();
+            var foodBag = BuildFoodBag(template);
 
             int built = 0, wired = 0;
             foreach (var type in Types)
@@ -75,7 +78,14 @@ namespace RainbowZoo.Editor
                     continue;
                 }
 
-                var habitatPrefab = BuildHabitatVariant(type, baseHabitat, bowlFull, bowlEmpty, scenery, ground);
+                var kit = new CareKitAssets
+                {
+                    foodBag = foodBag,
+                    foodPour = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/Vfx/FoodPour_{type}.prefab"),
+                    petTool = BuildPetTool(type, template),
+                    juice = juice,
+                };
+                var habitatPrefab = BuildHabitatVariant(type, baseHabitat, bowlFull, bowlEmpty, scenery, ground, kit);
                 if (habitatPrefab == null) continue;
                 built++;
 
@@ -177,8 +187,41 @@ namespace RainbowZoo.Editor
             return material;
         }
 
+        /// <summary>What a habitat's HabitatCareKit points at (any of these may be null; the runtime falls back gracefully).</summary>
+        private struct CareKitAssets
+        {
+            public GameObject foodBag;
+            public GameObject foodPour;
+            public GameObject petTool;
+            public JuiceVfxLibrary juice;
+        }
+
+        /// <summary>
+        /// The habitat's brush/sponge for the Pet animation: &lt;Type&gt;_PetTool.fbx (+ _BaseColor.png) under the habitat's
+        /// model folder -> Prefabs/PetTools/PetTool_&lt;Type&gt;.prefab (null, with a warning, if the model isn't there yet).
+        /// </summary>
+        private static GameObject BuildPetTool(string type, Material template)
+        {
+            var tool = LoadProp(type, "PetTool", template);
+            if (tool.mesh == null)
+            {
+                Debug.LogWarning($"[HabitatPropsBuilder] {type}: no {type}_PetTool.fbx/_BaseColor.png under {ModelRoot}/{type} -- Pet will use the debug burst for this habitat.");
+                return null;
+            }
+
+            const string folder = PrefabFolder + "/PetTools";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(PrefabFolder, "PetTools");
+
+            var go = new GameObject($"PetTool_{type}");
+            go.AddComponent<MeshFilter>().sharedMesh = tool.mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = tool.material;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{folder}/PetTool_{type}.prefab");
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
         /// <summary>Burlap food-bag prop (for the bowl-filling animation): imports the FBX and saves FoodBag.prefab.</summary>
-        private static void BuildFoodBag(Material template)
+        private static GameObject BuildFoodBag(Material template)
         {
             const string dir = "Assets/_Game/Models/Props";
             const string fbx = dir + "/FoodBag.fbx";
@@ -186,10 +229,10 @@ namespace RainbowZoo.Editor
             if (AssetDatabase.LoadAssetAtPath<Object>(fbx) == null)
             {
                 Debug.LogWarning($"[HabitatPropsBuilder] No food bag at '{fbx}' -- skipped.");
-                return;
+                return null;
             }
             var bag = LoadPropAt(dir, "FoodBag", template);
-            if (bag.mesh == null) return;
+            if (bag.mesh == null) return null;
 
             var go = new GameObject("FoodBag");
             go.AddComponent<MeshFilter>().sharedMesh = bag.mesh;
@@ -200,11 +243,12 @@ namespace RainbowZoo.Editor
             pourPoint.transform.SetParent(go.transform, false);
             var bounds = bag.mesh.bounds;
             pourPoint.transform.localPosition = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
-            PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
             Object.DestroyImmediate(go);
+            return prefab;
         }
 
-        private static GameObject BuildHabitatVariant(string type, GameObject baseHabitat, Prop bowlFull, Prop bowlEmpty, Prop scenery, Material ground)
+        private static GameObject BuildHabitatVariant(string type, GameObject baseHabitat, Prop bowlFull, Prop bowlEmpty, Prop scenery, Material ground, CareKitAssets kitAssets)
         {
             if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/_Game", "Prefabs");
 
@@ -222,9 +266,10 @@ namespace RainbowZoo.Editor
                 }
 
                 // Food bowl: swap the cylinder primitive's mesh/material; keep the object (HabitatRuntime finds it by name).
-                // FoodBowlVisual keeps both the full and empty versions so feed animations can swap between them.
-                dish.GetComponent<MeshFilter>().sharedMesh = bowlFull.mesh;
-                dish.GetComponent<MeshRenderer>().sharedMaterial = bowlFull.material;
+                // FoodBowlVisual keeps both the full and empty versions so feed animations can swap between them;
+                // bowls are empty until the feed bag fills them.
+                dish.GetComponent<MeshFilter>().sharedMesh = bowlEmpty.mesh;
+                dish.GetComponent<MeshRenderer>().sharedMaterial = bowlEmpty.material;
                 dish.localPosition = DishPosition;
                 dish.localScale = Vector3.one * DishScale;
                 foreach (var c in dish.GetComponents<Collider>()) Object.DestroyImmediate(c);
@@ -253,6 +298,11 @@ namespace RainbowZoo.Editor
                 prop.AddComponent<MeshFilter>().sharedMesh = scenery.mesh;
                 var renderer = prop.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = scenery.material;
+
+                // Feed bag, pour VFX, pet tool and juice particles for this habitat (read by HabitatRuntime / FeedBagFx / PetToolFx).
+                var careKit = root.GetComponent<HabitatCareKit>();
+                if (careKit == null) careKit = root.AddComponent<HabitatCareKit>();
+                careKit.Configure(kitAssets.foodBag, kitAssets.foodPour, kitAssets.petTool, kitAssets.juice);
 
                 var surface = root.GetComponent<NavMeshSurface>();
                 if (surface != null) surface.layerMask = ~(1 << ignoreRaycast);

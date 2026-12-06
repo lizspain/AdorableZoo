@@ -20,13 +20,16 @@ namespace RainbowZoo.Editor
         private static readonly string[] HabitatOrder = { "Farm", "Woodland", "Jungle", "Savanna", "Wetland", "Desert", "Fantasy" };
 
         [MenuItem("Rainbow Zoo/Content/Build Food Pour VFX")]
-        private static void BuildAll()
+        private static void BuildMenu() => Build();
+
+        /// <summary>Builds every FoodPour_&lt;Habitat&gt; prefab. Returns false if the sprite sheet or shader is missing.</summary>
+        internal static bool Build()
         {
             var sheet = AssetDatabase.LoadAssetAtPath<Texture2D>(SheetPath);
             if (sheet == null)
             {
                 Debug.LogError($"[FoodPourVfxBuilder] No sprite sheet at '{SheetPath}'.");
-                return;
+                return false;
             }
 
             if (AssetImporter.GetAtPath(SheetPath) is TextureImporter importer)
@@ -42,7 +45,7 @@ namespace RainbowZoo.Editor
             EnsureFolder("Assets/_Game/Prefabs", "Vfx");
 
             var material = BuildMaterial(sheet);
-            if (material == null) return;
+            if (material == null) return false;
 
             for (int row = 0; row < HabitatOrder.Length; row++)
             {
@@ -52,6 +55,7 @@ namespace RainbowZoo.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"[FoodPourVfxBuilder] Built {HabitatOrder.Length} food pour prefabs in {OutputFolder}.");
+            return true;
         }
 
         private static Material BuildMaterial(Texture2D sheet)
@@ -99,11 +103,12 @@ namespace RainbowZoo.Editor
             main.loop = false;
             main.playOnAwake = true;
             main.simulationSpace = ParticleSystemSimulationSpace.World; // pieces keep falling if the bag tilts or moves
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+            // Tuned for FeedBagFx.PourHeightAboveBowl (0.5 m): pieces reach the bowl rim in ~0.3 s and are gone on landing.
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.30f, 0.38f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.16f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.gravityModifier = 1.4f;
+            main.gravityModifier = 0.9f;
             main.maxParticles = 80;
             main.stopAction = ParticleSystemStopAction.None;
 

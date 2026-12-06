@@ -39,6 +39,8 @@ namespace RainbowZoo.Animals
         [SerializeField] private float minToyFlightSecondsBeforePickup = 0.5f;
         [Tooltip("How many random legs the animal runs around the habitat with the toy (still at ChaseSpeed) after picking it up, before heading to the Toy Drop Point -- purely a visual flourish so Play doesn't read as an instant pickup-and-drop.")]
         [SerializeField] private int playCarryAroundLegs = 2;
+        [Tooltip("Safety valve for Feed: the animal never waits longer than this for the food bag to finish filling the bowl before it starts eating anyway.")]
+        [SerializeField] private float maxWaitForBowlSeconds = 4f;
         [Tooltip("Safety valve per carry-around leg -- same reasoning as chaseTimeoutSeconds.")]
         [SerializeField] private float playCarryAroundLegTimeoutSeconds = 1.5f;
 
@@ -50,6 +52,7 @@ namespace RainbowZoo.Animals
         private ZooEconomyConfig economyConfig;
         private Transform runtimeAttachmentPoint;
         private Transform foodDishTransform;
+        private HabitatRuntime habitat;
         private Vector3 habitatCenter;
         private float pauseTimer;
         private bool waitingAtWaypoint;
@@ -105,6 +108,7 @@ namespace RainbowZoo.Animals
             definition = animalDefinition;
             economyConfig = config;
             foodDishTransform = foodDish;
+            habitat = GetComponentInParent<HabitatRuntime>();
             runtimeAttachmentPoint = ResolveRuntimeAttachmentPoint();
             initialized = true;
             PickNewWanderDestination();
@@ -262,7 +266,7 @@ namespace RainbowZoo.Animals
 
         private void BeginPet()
         {
-            StartCoroutine(ReactSequence(ParamResting, economyConfig.PetAnimationSeconds, economyConfig.PetHearts));
+            StartCoroutine(PetSequence());
         }
 
         private void BeginFeed()
@@ -296,6 +300,7 @@ namespace RainbowZoo.Animals
         {
             suppressNextJumpSfx = true;
             controllerPetZoo.Jump();
+            JuiceVfx.Play(JuiceKind.Coin, transform.position + Vector3.up * 0.8f);
         }
 
         /// <summary>
@@ -398,6 +403,7 @@ namespace RainbowZoo.Animals
             agent.speed = originalSpeed;
 
             controllerPetZoo.Jump();
+            JuiceVfx.Play(JuiceKind.Star, transform.position + Vector3.up * 0.8f);
             ZooManager.Instance.ReportInteractionHearts(economyConfig.PlayHearts);
             onDropped?.Invoke();
 
@@ -426,17 +432,33 @@ namespace RainbowZoo.Animals
             }
         }
 
-        private IEnumerator ReactSequence(int animatorBoolParam, float animationSeconds, int heartsEarned)
+        /// <summary>
+        /// Pet: the Rest animation plays in place while this habitat's brush/sponge (HabitatCareKit.PetToolPrefab)
+        /// scrubs across the animal's back with hearts floating up, then the animal jumps and the hearts are
+        /// reported. A habitat without a pet tool just keeps the old placeholder burst.
+        /// </summary>
+        private IEnumerator PetSequence()
         {
             state = State.Reacting;
-            DebugInteractionVfx.SpawnBurst(transform.position + Vector3.up * 0.5f, DebugInteractionVfx.PetColor);
-            controllerPetZoo.mecanim.SetBool(animatorBoolParam, true);
 
-            yield return new WaitForSeconds(animationSeconds);
+            var petTool = habitat != null && habitat.CareKit != null ? habitat.CareKit.PetToolPrefab : null;
+            if (petTool == null)
+            {
+                DebugInteractionVfx.SpawnBurst(transform.position + Vector3.up * 0.5f, DebugInteractionVfx.PetColor);
+            }
+            else
+            {
+                StartCoroutine(PetToolFx.Run(transform, petTool, economyConfig.PetAnimationSeconds));
+            }
 
-            controllerPetZoo.mecanim.SetBool(animatorBoolParam, false);
+            controllerPetZoo.mecanim.SetBool(ParamResting, true);
+
+            yield return new WaitForSeconds(economyConfig.PetAnimationSeconds);
+
+            controllerPetZoo.mecanim.SetBool(ParamResting, false);
             controllerPetZoo.Jump();
-            ZooManager.Instance.ReportInteractionHearts(heartsEarned);
+            JuiceVfx.Play(JuiceKind.Star, transform.position + Vector3.up * 0.8f);
+            ZooManager.Instance.ReportInteractionHearts(economyConfig.PetHearts);
 
             yield return new WaitForSeconds(jumpCelebrationSeconds);
 
@@ -445,15 +467,22 @@ namespace RainbowZoo.Animals
         }
 
         /// <summary>
-        /// Feed: jump immediately (acknowledging the tap), walk to the food dish, play the Eat
-        /// animation there, then report hearts and resume wandering -- unlike Pet, this involves
-        /// real movement rather than reacting in place, so it uses its own sequence rather than
-        /// sharing ReactSequence's generic bool-lock-hearts shape.
+        /// Feed: jump immediately (acknowledging the tap) while the habitat's food bag pops in and
+        /// pours into the (empty-by-default) bowl, walk to the dish, play the Eat animation once the
+        /// bowl is full, empty the bowl again when Eat completes, then report hearts and resume
+        /// wandering -- unlike Pet, this involves real movement rather than reacting in place.
         /// </summary>
         private IEnumerator FeedSequence()
         {
             state = State.Reacting;
             controllerPetZoo.Jump();
+
+            var bowl = habitat != null ? habitat.FoodBowl : null;
+            if (bowl != null)
+            {
+                bowl.SetFull(false); // defensive: always start from the empty bowl
+                habitat.StartCoroutine(FeedBagFx.PourIntoBowl(habitat));
+            }
 
             if (foodDishTransform != null)
             {
@@ -484,14 +513,32 @@ namespace RainbowZoo.Animals
             agent.ResetPath();
             yield return null;
 
-            // At the dish, not the animal -- the VFX marks where the interaction is actually
-            // happening (the tapped food dish), not wherever the animal started from.
-            var burstPosition = foodDishTransform != null ? foodDishTransform.position : transform.position;
-            DebugInteractionVfx.SpawnBurst(burstPosition + Vector3.up * 0.3f, DebugInteractionVfx.FeedColor);
+            // The animal can beat the bag to it -- wait for the bowl to actually have food in it (bounded, so a
+            // bag that never finishes can't wedge Feed forever).
+            if (bowl != null)
+            {
+                float waited = 0f;
+                while (!bowl.IsFull && waited < maxWaitForBowlSeconds)
+                {
+                    waited += Time.deltaTime;
+                    yield return null;
+                }
+            }
+
+            // Placeholder burst only for habitats with no bag/bowl setup -- the bag's pour is the feed VFX otherwise.
+            if (bowl == null)
+            {
+                var burstPosition = foodDishTransform != null ? foodDishTransform.position : transform.position;
+                DebugInteractionVfx.SpawnBurst(burstPosition + Vector3.up * 0.3f, DebugInteractionVfx.FeedColor);
+            }
 
             controllerPetZoo.mecanim.SetBool(ParamEating, true);
             yield return new WaitForSeconds(economyConfig.FeedAnimationSeconds);
             controllerPetZoo.mecanim.SetBool(ParamEating, false);
+
+            // Eat finished: the bowl is empty again, ready for the next feed.
+            if (bowl != null) bowl.SetFull(false);
+            JuiceVfx.Play(JuiceKind.Heart, transform.position + Vector3.up * 0.8f);
 
             ZooManager.Instance.ReportInteractionHearts(economyConfig.FeedHearts);
 
