@@ -23,7 +23,7 @@ namespace RainbowZoo.Animals
 
         [SerializeField] private float wanderRadius = 1.6f;
         [Tooltip("Multiplies the animal prefab's own NavMeshAgent.speed -- the vendor's baked-in ambient wander speed, tuned for their original open-field demo scale -- so ordinary wandering reads as casual/relaxed rather than brisk. Went 0.7 -> 0.45 -> 0.25 across three rounds of \"tune it down even more.\" Chase/Feed-approach speed (ZooEconomyConfig.ChaseSpeed, applied and restored around agent.speed elsewhere) is a separate absolute value and unaffected by this.")]
-        [SerializeField] private float wanderSpeedMultiplier = 0.25f;
+        [SerializeField] private float wanderSpeedMultiplier = 0.085f; // 6 * 0.085 = ~0.5 m/s: a clear Walk. At 0.25 (1.5 m/s) the squared-speed blend was always fully Run.
         [Tooltip("Overrides the animal prefab's own NavMeshAgent.stoppingDistance, which vendor prefabs set for their original open-field demo scale (e.g. 2 units) -- far too large for our 4x4 habitat, where it made the agent consider itself 'arrived' the instant SetDestination was called, before moving at all.")]
         [SerializeField] private float stoppingDistance = 0.15f;
         [SerializeField] private float waypointArrivalThreshold = 0.15f;
@@ -39,6 +39,10 @@ namespace RainbowZoo.Animals
         [SerializeField] private float minToyFlightSecondsBeforePickup = 0.5f;
         [Tooltip("How many random legs the animal runs around the habitat with the toy (still at ChaseSpeed) after picking it up, before heading to the Toy Drop Point -- purely a visual flourish so Play doesn't read as an instant pickup-and-drop.")]
         [SerializeField] private int playCarryAroundLegs = 2;
+        [Tooltip("How close (meters) to its stand point beside the food bowl counts as 'arrived' when walking over to eat. The bowl is carved out of the NavMesh, so the animal stops at the nearest walkable spot next to it.")]
+        [SerializeField] private float feedArrivalDistance = 0.3f;
+        [Tooltip("How far from the bowl's centre to search the NavMesh for the animal's stand point.")]
+        [SerializeField] private float feedStandSearchRadius = 2.5f;
         [Tooltip("Safety valve for Feed: the animal never waits longer than this for the food bag to finish filling the bowl before it starts eating anyway.")]
         [SerializeField] private float maxWaitForBowlSeconds = 4f;
         [Tooltip("Safety valve per carry-around leg -- same reasoning as chaseTimeoutSeconds.")]
@@ -110,6 +114,12 @@ namespace RainbowZoo.Animals
             foodDishTransform = foodDish;
             habitat = GetComponentInParent<HabitatRuntime>();
             runtimeAttachmentPoint = ResolveRuntimeAttachmentPoint();
+            // A species-specific Animator (e.g. the elephant's head-sway eat animation) replaces the shared vendor controller.
+            var animator = controllerPetZoo != null ? controllerPetZoo.mecanim : null;
+            if (animator != null && definition.AnimatorController != null && animator.runtimeAnimatorController != definition.AnimatorController)
+            {
+                animator.runtimeAnimatorController = definition.AnimatorController;
+            }
             initialized = true;
             PickNewWanderDestination();
         }
@@ -381,6 +391,10 @@ namespace RainbowZoo.Animals
             // Rainbow Zoo > Content > Toy Attachment Preview.
             toy.localPosition = definition.ToyAttachmentOffset;
             toy.localRotation = Quaternion.Euler(definition.ToyAttachmentRotationOffset);
+            if (habitat != null && habitat.CareKit != null && habitat.CareKit.HasToyJuice)
+            {
+                JuiceVfx.Play(habitat.CareKit.ToyJuiceKind, toy.position);
+            }
 
             yield return CarryAroundHabitat();
 
@@ -448,7 +462,7 @@ namespace RainbowZoo.Animals
             }
             else
             {
-                StartCoroutine(PetToolFx.Run(transform, petTool, economyConfig.PetAnimationSeconds));
+                StartCoroutine(PetToolFx.Run(transform, petTool, economyConfig.PetAnimationSeconds, habitat.CareKit.PetToolEulerDegrees, habitat.CareKit.PetToolScale));
             }
 
             controllerPetZoo.mecanim.SetBool(ParamResting, true);
@@ -457,8 +471,10 @@ namespace RainbowZoo.Animals
 
             controllerPetZoo.mecanim.SetBool(ParamResting, false);
             controllerPetZoo.Jump();
-            JuiceVfx.Play(JuiceKind.Star, transform.position + Vector3.up * 0.8f);
+            // Hearts pop off the animal with its jump, and a matching small burst comes off the Care Meter's heart peg.
+            JuiceVfx.Play(JuiceKind.Heart, transform.position + Vector3.up * 0.9f);
             ZooManager.Instance.ReportInteractionHearts(economyConfig.PetHearts);
+            ZooManager.Instance.RequestHeartBurst(); // after the report, so the peg is already at its new position
 
             yield return new WaitForSeconds(jumpCelebrationSeconds);
 
@@ -492,10 +508,18 @@ namespace RainbowZoo.Animals
                 float originalSpeed = agent.speed;
                 agent.speed = economyConfig.ChaseSpeed;
 
-                float elapsed = 0f;
-                while (Vector3.Distance(transform.position, foodDishTransform.position) > pickupDistance && elapsed < chaseTimeoutSeconds)
+                // The bowl itself is carved out of the NavMesh (the animal walks around it, never through it), so the
+                // dish's own position is unreachable -- stand at the nearest walkable point beside it instead.
+                Vector3 standPoint = foodDishTransform.position;
+                if (NavMesh.SamplePosition(standPoint, out var standHit, feedStandSearchRadius, NavMesh.AllAreas))
                 {
-                    controllerPetZoo.SetDestination(foodDishTransform.position);
+                    standPoint = standHit.position;
+                }
+
+                float elapsed = 0f;
+                while (Vector3.Distance(transform.position, standPoint) > feedArrivalDistance && elapsed < chaseTimeoutSeconds)
+                {
+                    controllerPetZoo.SetDestination(standPoint);
                     elapsed += Time.deltaTime;
                     yield return null;
                 }
@@ -512,6 +536,21 @@ namespace RainbowZoo.Animals
             // last round -- ResetPath() alone is the well-established, safe way to stop an agent).
             agent.ResetPath();
             yield return null;
+
+            // Turn to face the bowl before eating (the agent only rotates while it's moving).
+            if (foodDishTransform != null)
+            {
+                Vector3 toBowl = Vector3.ProjectOnPlane(foodDishTransform.position - transform.position, Vector3.up);
+                if (toBowl.sqrMagnitude > 0.0001f)
+                {
+                    var faceBowl = Quaternion.LookRotation(toBowl);
+                    for (float turned = 0f; turned < 0.35f && Quaternion.Angle(transform.rotation, faceBowl) > 2f; turned += Time.deltaTime)
+                    {
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, faceBowl, 540f * Time.deltaTime);
+                        yield return null;
+                    }
+                }
+            }
 
             // The animal can beat the bag to it -- wait for the bowl to actually have food in it (bounded, so a
             // bag that never finishes can't wedge Feed forever).

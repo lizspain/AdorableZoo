@@ -101,12 +101,21 @@ namespace RainbowZoo.Core
             if (!IsBusy) return;
             toyRigidbody.isKinematic = false;
             toyRigidbody.linearVelocity = throwVelocity;
-            DebugInteractionVfx.SpawnBurst(toy.transform.position, Color.green);
+            PlayToyJuice(toy.transform.position);
             habitatRuntime.Animal.ChaseAndFetchToy(toy.transform, habitatRuntime.ToyDropPoint, OnDropped);
+        }
+
+        /// <summary>This habitat type's own juice around its toy (leaves for the Jungle banana, droplets for the Wetland frog ring...); the plain debug burst only if the habitat has none configured.</summary>
+        private void PlayToyJuice(Vector3 position)
+        {
+            var kit = habitatRuntime.CareKit;
+            if (kit != null && kit.HasToyJuice && JuiceVfx.Play(kit.ToyJuiceKind, position)) return;
+            DebugInteractionVfx.SpawnBurst(position, DebugInteractionVfx.PlayColor);
         }
 
         private void OnDropped()
         {
+            PlayToyJuice(toy.transform.position);
             StartCoroutine(DespawnAfterDelay());
         }
 

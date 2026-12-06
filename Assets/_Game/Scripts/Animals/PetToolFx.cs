@@ -15,7 +15,9 @@ namespace RainbowZoo.Animals
         private const float StrokesPerSecond = 1.5f;
         private const float HeartEverySeconds = 0.5f;
 
-        public static IEnumerator Run(Transform animal, GameObject toolPrefab, float totalSeconds)
+        /// <param name="toolEulerDegrees">Extra rotation of the tool in its own frame, applied after it is turned to face the camera (HabitatCareKit.PetToolEulerDegrees).</param>
+        /// <param name="toolScaleMultiplier">Per-habitat size multiplier (HabitatCareKit.PetToolScale).</param>
+        public static IEnumerator Run(Transform animal, GameObject toolPrefab, float totalSeconds, Vector3 toolEulerDegrees = default, float toolScaleMultiplier = 1f)
         {
             if (toolPrefab == null || totalSeconds <= 0f) yield break;
 
@@ -29,12 +31,15 @@ namespace RainbowZoo.Animals
                 body = new Bounds(animal.position + Vector3.up * 0.4f, Vector3.one * 0.8f);
             }
 
-            float toolScale = Mathf.Clamp(body.size.magnitude / 1.2f, 0.8f, 2.2f);
-            float sweep = Mathf.Clamp(body.extents.x * 0.6f, 0.15f, 0.5f * toolScale);
-            Vector3 home = new Vector3(body.center.x, body.center.y + body.extents.y * 0.75f, body.center.z)
-                           + towardCamera * Mathf.Min(body.extents.z, 0.4f);
+            float toolScale = Mathf.Clamp(body.size.magnitude / 1.2f, 0.8f, 2.2f) * toolScaleMultiplier;
+            float sweep = Mathf.Clamp(body.extents.x * 0.6f, 0.15f, Mathf.Max(0.15f, 0.5f * toolScale));
+            Vector3 startHome = new Vector3(body.center.x, body.center.y + body.extents.y * 0.75f, body.center.z)
+                                + towardCamera * Mathf.Min(body.extents.z, 0.4f);
+            // The animal keeps wandering while it's being petted, so the tool is held at a fixed offset from it
+            // rather than at a fixed world position.
+            Vector3 homeOffset = startHome - animal.position;
 
-            var tool = Object.Instantiate(toolPrefab, home, Quaternion.identity);
+            var tool = Object.Instantiate(toolPrefab, startHome, Quaternion.identity);
             tool.name = "PetTool (pet fx)";
 
             float nextHeart = 0.35f;
@@ -48,10 +53,14 @@ namespace RainbowZoo.Animals
 
                 float phase = t * StrokesPerSecond * Mathf.PI * 2f;
                 float stroke = Mathf.Sin(phase);
+                Vector3 home = animal.position + homeOffset;
                 Vector3 position = home + camRight * (stroke * sweep) + Vector3.up * (Mathf.Abs(Mathf.Cos(phase)) * 0.04f);
 
                 tool.transform.position = position;
-                tool.transform.rotation = Quaternion.LookRotation(towardCamera) *Quaternion.Euler(0f, 0f, -stroke * 18f); // leans into each stroke
+                // Face the camera, take the habitat's resting pose (e.g. bristles down), and lean into each stroke
+                // (the lean is about the view axis, so it reads the same whatever the resting pose).
+                tool.transform.rotation = Quaternion.AngleAxis(-stroke * 18f, towardCamera)
+                                          * Quaternion.LookRotation(towardCamera) * Quaternion.Euler(toolEulerDegrees);
                 tool.transform.localScale = Vector3.one * scale;
 
                 if (t >= nextHeart)

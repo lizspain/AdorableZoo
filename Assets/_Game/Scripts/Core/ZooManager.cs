@@ -53,6 +53,11 @@ namespace RainbowZoo.Core
         /// <summary>Raised (currentHearts, currentThreshold) every time ReportInteractionHearts changes the Care Meter -- for a fill UI driven off partial progress, not just OnCareMeterComplete. Fires twice on a completing increment: once showing the just-filled state, again right after the reset to the next cycle's 0/newThreshold, so a listener sees both rather than jumping straight past the full moment.</summary>
         public event Action<int, int> OnCareHeartsChanged;
 
+        /// <summary>Raised when an interaction wants a small celebratory burst of hearts from the Care Meter's heart peg (e.g. after Pet's jump) -- purely visual, no meter change.</summary>
+        public event Action OnHeartBurstRequested;
+
+        public void RequestHeartBurst() => OnHeartBurstRequested?.Invoke();
+
         /// <summary>Raised after each new habitat is placed and recorded, so CameraRig (section 11) can refresh its framing.</summary>
         public event Action<PlotCoordinate> OnHabitatPlaced;
 
@@ -313,8 +318,35 @@ namespace RainbowZoo.Core
         {
             if (offerGenerator == null) return;
             CurrentTableau = offerGenerator.GenerateOffer(layoutState, fullUnlockActive: hasFullUnlock);
+#if UNITY_EDITOR
+            CurrentTableau = ApplyDebugTableauOverride(CurrentTableau);
+#endif
             OnTableauReady?.Invoke(CurrentTableau);
         }
+
+#if UNITY_EDITOR
+        // ---- TEMPORARY DEBUG (editor-only; compiled out of builds). Toggle: Rainbow Zoo > Debug > Tableau: Dragon In Every Slot.
+        // Lets you inspect the Dragon's model and animations on the tableau pedestals (and, by picking a slot, in its habitat).
+        // Delete this block, DebugTableauDragon.cs and the DebugRefreshTableau hook when the Dragon is signed off.
+        public const string DebugDragonTableauPref = "RainbowZoo.Debug.TableauDragon";
+        private const string DebugDragonDefinitionPath = "Assets/_Game/Data/AnimalDefinition_Dragon.asset";
+
+        private OfferTableau ApplyDebugTableauOverride(OfferTableau tableau)
+        {
+            if (!UnityEditor.EditorPrefs.GetBool(DebugDragonTableauPref, false)) return tableau;
+
+            var dragon = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimalDefinition>(DebugDragonDefinitionPath);
+            if (dragon == null || dragon.AnimalPrefab == null)
+            {
+                Debug.LogWarning($"[Debug] Dragon tableau override is on but '{DebugDragonDefinitionPath}' (or its Animal Prefab) is missing -- run Rainbow Zoo > Content > Build Dragon Mythical. Showing the normal tableau.", this);
+                return tableau;
+            }
+            return new OfferTableau(dragon, dragon, dragon);
+        }
+
+        /// <summary>Re-deals the tableau right now (used by the debug menu so toggling takes effect without waiting for the next Care Meter fill).</summary>
+        public void DebugRefreshTableau() => RequestNextTableau();
+#endif
 
         [ContextMenu("Debug: Place Next Animal")]
         private void PlaceNextDebugAnimal()

@@ -43,6 +43,9 @@ namespace RainbowZoo.Editor
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null) { Debug.LogError("[DragonMythicalBuilder] Agent-Dragon prefab wasn't created."); return; }
 
+            AddFlight(prefab);
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+
             var definition = BuildDefinition(prefab);
             AddToRoster(definition);
 
@@ -120,6 +123,8 @@ namespace RainbowZoo.Editor
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
             if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+            HabitatPropsBuilder.ApplyToonOutline(material); // dark outline instead of the template's white (which glows)
+            HabitatPropsBuilder.ApplyToonShading(material, texture); // shadows = darkened colours, not the template's flat white
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -175,6 +180,25 @@ namespace RainbowZoo.Editor
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        /// <summary>The Dragon flies (rises up to 1 m) while it runs; see <see cref="RainbowZoo.Animals.FlightHover"/>.</summary>
+        private static void AddFlight(GameObject prefabAsset)
+        {
+            string path = AssetDatabase.GetAssetPath(prefabAsset);
+            var contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (contents.GetComponent<RainbowZoo.Animals.FlightHover>() == null)
+                {
+                    contents.AddComponent<RainbowZoo.Animals.FlightHover>();
+                }
+                PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
         }
 
         private static AnimalDefinition BuildDefinition(GameObject prefab)

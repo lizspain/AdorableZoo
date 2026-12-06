@@ -33,6 +33,9 @@ namespace RainbowZoo.UI
         private VisualElement fill;
         private VisualElement stain;
         private int lastKnownHearts = -1;
+        private float lastFraction;
+        private const int HeartBurstCount = 6;
+        private const float HeartBurstSeconds = 0.7f;
 
         private void Awake()
         {
@@ -61,6 +64,7 @@ namespace RainbowZoo.UI
             if (ZooManager.Instance == null) return;
 
             ZooManager.Instance.OnCareHeartsChanged += SetFill;
+            ZooManager.Instance.OnHeartBurstRequested += SpawnHeartBurst;
             var state = ZooManager.Instance.CareMeterState;
             SetFill(state.currentHearts, state.currentThreshold);
         }
@@ -70,6 +74,47 @@ namespace RainbowZoo.UI
             if (ZooManager.Instance != null)
             {
                 ZooManager.Instance.OnCareHeartsChanged -= SetFill;
+                ZooManager.Instance.OnHeartBurstRequested -= SpawnHeartBurst;
+            }
+        }
+
+        /// <summary>
+        /// A small burst of little hearts fanning out from the wooden heart peg (at the fill's leading edge) and
+        /// fading as they rise -- the Care Meter's half of an interaction's celebration (the animal has its own
+        /// world-space burst). Spawned in root's (screen) space like the spark, so it isn't clipped by the track.
+        /// </summary>
+        private void SpawnHeartBurst()
+        {
+            if (root == null || track == null) return;
+            var bound = track.worldBound;
+            if (bound.width <= 0f) return;
+
+            Vector2 origin = new Vector2(bound.x + bound.width * lastFraction, bound.y + bound.height * 0.5f);
+            for (int i = 0; i < HeartBurstCount; i++)
+            {
+                float size = Random.Range(12f, 20f);
+                var heart = new WoodenHeart(stain);
+                heart.style.position = Position.Absolute;
+                heart.style.width = size;
+                heart.style.height = size;
+                heart.style.left = origin.x - size * 0.5f;
+                heart.style.top = origin.y - size * 0.5f;
+                root.Add(heart);
+
+                // Fan upward: angle spread around straight-up, with a little random speed so it reads as a burst.
+                float angle = Mathf.Lerp(-65f, 65f, (i + Random.value * 0.6f) / HeartBurstCount) * Mathf.Deg2Rad;
+                Vector2 travel = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle)) * Random.Range(34f, 62f);
+                float startX = heart.style.left.value.value, startY = heart.style.top.value.value;
+
+                heart.experimental.animation
+                    .Start(0f, 1f, Mathf.RoundToInt(HeartBurstSeconds * 1000f), (element, t) =>
+                    {
+                        float eased = 1f - (1f - t) * (1f - t);
+                        element.style.left = startX + travel.x * eased;
+                        element.style.top = startY + travel.y * eased - 18f * t * t; // slight lift as they fade
+                        element.style.opacity = 1f - t * t;
+                    })
+                    .OnCompleted(() => heart.RemoveFromHierarchy());
             }
         }
 
@@ -78,6 +123,7 @@ namespace RainbowZoo.UI
             if (fill == null || threshold <= 0) return;
 
             float fraction = Mathf.Clamp01((float)currentHearts / threshold);
+            lastFraction = fraction;
 
             // lastKnownHearts starts at -1 specifically so the very first call (the Start()
             // catch-up read of a possibly-already-partial restored save) never sparks -- only a

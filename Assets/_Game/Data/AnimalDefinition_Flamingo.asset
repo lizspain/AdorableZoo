@@ -18,6 +18,8 @@ MonoBehaviour:
   habitatPrefabOverride: {fileID: 0}
   animatorController: {fileID: 0}
   attachmentPoint: {fileID: 7386554417127487904, guid: b6c130e2fa54c4353ad3971634370bd5, type: 3}
+  toyAttachmentOffset: {x: 0, y: -0.018, z: -0.14}
+  toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
   toyAppearance:
     mesh: {fileID: 0}
     materials: []

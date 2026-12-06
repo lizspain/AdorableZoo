@@ -20,6 +20,8 @@ namespace RainbowZoo.Animals
         private const float UntiltSeconds = 0.25f;
         private const float PopOutSeconds = 0.15f;
         private const float TiltDegrees = 125f;
+        private const float BowlClearance = 0.08f; // gap kept between the bag's lowest point and the bowl rim while it descends
+        private const float MouthClearance = 0.2f; // how far out past the bag's gathered rim the stream starts, so it falls clear of the burlap
 
         /// <summary>Fills the habitat's bowl. Without a configured bag/VFX it just fills the bowl so Feed still works.</summary>
         public static IEnumerator PourIntoBowl(HabitatRuntime habitat)
@@ -55,13 +57,41 @@ namespace RainbowZoo.Animals
             var pourPoint = bag.transform.Find("PourPoint");
             Vector3 pourLocal = pourPoint != null ? pourPoint.localPosition : Vector3.up * 0.4f;
 
+            // The bag hangs from its mouth, so while it's still upright its body would sit inside the bowl. Measure it so the
+            // bag can start high and settle down to the pouring level as it tips.
+            var bagMesh = kit.FoodBagPrefab.GetComponentInChildren<MeshFilter>();
+            Bounds bagBounds = bagMesh != null && bagMesh.sharedMesh != null
+                ? bagMesh.sharedMesh.bounds
+                : new Bounds(new Vector3(0f, 0.3f, 0f), new Vector3(0.4f, 0.6f, 0.3f));
+            float bagHeight = Mathf.Max(0.1f, pourLocal.y - bagBounds.min.y);
+            float bagHalfWidth = bagBounds.extents.x;
+
+            // How far above the pouring level the bag has to be, at this tilt, for its lowest corner to just clear the bowl.
+            float LiftFor(float tilt, float scale)
+            {
+                float a = tilt * Mathf.Deg2Rad;
+                float sin = Mathf.Sin(a), cos = Mathf.Cos(a);
+                float lowest = 0f; // lowest corner of the bag's outline relative to the mouth, after tilting
+                foreach (float x in new[] { -bagHalfWidth, bagHalfWidth })
+                {
+                    foreach (float y in new[] { -bagHeight, 0f })
+                    {
+                        lowest = Mathf.Min(lowest, (x * sin + y * cos) * scale);
+                    }
+                }
+                return Mathf.Max(0f, -lowest - PourHeightAboveBowl + BowlClearance);
+            }
+
             void Place(float tilt, float scale)
             {
                 var rotation = Quaternion.AngleAxis(tiltSign * tilt, camForward) * baseRotation;
                 bag.transform.localScale = Vector3.one * scale;
                 bag.transform.rotation = rotation;
-                // Keep the pour point pinned over the bowl while the bag swings about it.
-                bag.transform.position = pourTarget - rotation * (pourLocal * scale);
+                // Keep the stream's start (the bag's mouth, pushed out past the bag's rim as it tips) pinned over the
+                // bowl while the bag swings about it -- raised early on, dropping to the pouring level as it tips.
+                Vector3 mouthClearance = rotation * Vector3.up * (MouthClearance * scale * Mathf.Clamp01(tilt / TiltDegrees));
+                Vector3 mouth = pourTarget + Vector3.up * LiftFor(tilt, scale);
+                bag.transform.position = mouth - rotation * (pourLocal * scale) - mouthClearance;
             }
 
             // Pop in.
@@ -93,8 +123,7 @@ namespace RainbowZoo.Animals
                 if (!filled && t >= BowlFillsAtSeconds)
                 {
                     filled = true;
-                    bowl.SetFull(true);
-                    JuiceVfx.Play(JuiceKind.Glimmer, pourTarget - Vector3.up * (PourHeightAboveBowl * 0.6f));
+                    bowl.SetFull(true); // the pouring food is the whole effect -- no extra sparkles on top
                     habitat.StartCoroutine(PunchScale(bowl.transform));
                 }
                 yield return null;

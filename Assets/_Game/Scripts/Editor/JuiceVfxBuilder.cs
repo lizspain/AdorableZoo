@@ -192,9 +192,11 @@ namespace RainbowZoo.Editor
             sheet.animation = ParticleSystemAnimationType.SingleRow;
             sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
             sheet.rowIndex = row;
-            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+            // cycleCount is an int, so whole turns go there; a fractional turn (< 1) plays only part of the row instead.
+            float partialTurn = Mathf.Min(1f, recipe.twists);
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, partialTurn));
             sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 1f);
-            sheet.cycleCount = recipe.twists;
+            sheet.cycleCount = Mathf.Max(1, Mathf.RoundToInt(recipe.twists));
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
