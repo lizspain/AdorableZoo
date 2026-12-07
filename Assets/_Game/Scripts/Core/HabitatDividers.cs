@@ -4,9 +4,9 @@ using UnityEngine;
 namespace RainbowZoo.Core
 {
     /// <summary>
-    /// Lays a row of stones along every edge two habitats share, covering the seam between them and reading as the low
-    /// border a zoo would put up to keep animals in their own habitat. One divider per shared edge, however many times
-    /// it is asked for. The prefab (Resources/HabitatDivider, built by HabitatDividerBuilder) is one edge long, centred
+    /// Lays a row of stones along every edge of every habitat -- the seam between two habitats and the outside edge of a
+    /// lone one alike -- reading as the low border a zoo would put up to keep animals in their own habitat. One divider per
+    /// edge, however many times it is asked for. The prefab (Resources/HabitatDivider, built by HabitatDividerBuilder) is one edge long, centred
     /// on its origin and running along local X.
     /// </summary>
     public sealed class HabitatDividers
@@ -22,7 +22,6 @@ namespace RainbowZoo.Core
         private readonly Transform parent;
         private readonly System.Func<PlotCoordinate, Vector3> plotToWorld;
         private readonly HashSet<(int, int, int, int)> placedEdges = new HashSet<(int, int, int, int)>();
-        private readonly HashSet<(int, int)> occupied = new HashSet<(int, int)>();
         private GameObject prefab;
         private bool prefabLookedUp;
 
@@ -32,14 +31,12 @@ namespace RainbowZoo.Core
             this.plotToWorld = plotToWorld;
         }
 
-        /// <summary>Records that a habitat now stands on plot, and puts a divider on each of its edges that borders another habitat.</summary>
+        /// <summary>Records that a habitat now stands on plot, and puts a divider on each of its four edges (shared edges are only built once).</summary>
         public void OnHabitatPlaced(PlotCoordinate plot)
         {
-            occupied.Add((plot.Column, plot.Row));
             foreach (var offset in Neighbours)
             {
                 var other = new PlotCoordinate(plot.Column + offset.Column, plot.Row + offset.Row);
-                if (!occupied.Contains((other.Column, other.Row))) continue;
                 PlaceBetween(plot, other);
             }
         }

@@ -24,6 +24,9 @@ namespace RainbowZoo.Core
     {
         public static AudioDirector Instance { get; private set; }
 
+        /// <summary>Master switch. Sound is OFF for now -- the placeholder clips don't fit the game's tone and were distracting. Set to true to bring every SFX and the music back.</summary>
+        public const bool SoundEnabled = false;
+
         [Header("Music Ducking")]
         [SerializeField] private float fullMusicVolume = 0.8f;
         [SerializeField] private float duckedMusicVolume = 0.2f;
@@ -42,6 +45,7 @@ namespace RainbowZoo.Core
         private void Awake()
         {
             Instance = this;
+            if (!SoundEnabled) AudioListener.volume = 0f; // also silences any AudioSource outside this director
 
             var musicPlayer = new GameObject("MusicPlayer");
             musicPlayer.transform.SetParent(transform, false);
@@ -59,7 +63,7 @@ namespace RainbowZoo.Core
 
         private void Start()
         {
-            if (musicSource.clip != null)
+            if (SoundEnabled && musicSource.clip != null)
             {
                 musicSource.Play();
             }
@@ -80,7 +84,7 @@ namespace RainbowZoo.Core
         /// </summary>
         public void PlaySfx(AudioSource source, AudioClip clip)
         {
-            if (source == null || clip == null) return;
+            if (!SoundEnabled || source == null || clip == null) return;
 
             if (currentSfxVoice != null && currentSfxVoice.isPlaying && currentSfxVoice != source)
             {

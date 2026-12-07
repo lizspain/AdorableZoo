@@ -32,11 +32,11 @@ namespace RainbowZoo.Editor
         // turn via negative tiling was tried and looked worse).
         private const float GroundTiles = 0.75f;
         private const float NavBlockPadding = 0.05f; // extra margin around a prop's footprint carved out of the NavMesh (the agent radius adds its own)
-        // Scenery turn about the vertical (degrees). Most of the scenery sets want a half turn from the generated orientation (a render
-        // from the game camera shows the palm's fronds and pink flower face the camera at 180 and its back at 0, so the Jungle palm
-        // uses the default too); the fantasy crystals look right as generated.
+        // Scenery turn about the vertical (degrees). The generated scenery models face away from the game camera as authored, so every
+        // habitat turns its scenery a half turn (checked on the Jungle palm with a render from the game camera, and on the Fantasy crystals,
+        // which were reported still facing away at 0). Per-type overrides go in the dictionary.
         private const float DefaultSceneryYaw = 180f;
-        private static readonly Dictionary<string, float> SceneryYaw = new Dictionary<string, float> { ["Fantasy"] = 0f };
+        private static readonly Dictionary<string, float> SceneryYaw = new Dictionary<string, float>();
         // Scenery sunk into the floor (metres): the crystals sit too proud of the ground otherwise.
         private static readonly Dictionary<string, float> ScenerySink = new Dictionary<string, float> { ["Fantasy"] = 0.12f };
         // Toon outline colour: the toon shader multiplies it by the base colour, so white (the Unicorn template's value) draws the
@@ -49,7 +49,7 @@ namespace RainbowZoo.Editor
         // Pet tool: extra rotation after it is turned to face the camera (Euler degrees, tool frame) and a per-habitat size multiplier.
         // Fantasy: (90,0,0) tips the flat hairbrush so its bristles point down at the animal's back.
         private static readonly Dictionary<string, Vector3> PetToolEuler = new Dictionary<string, Vector3> { ["Fantasy"] = new Vector3(90f, 0f, 0f) };
-        private static readonly Dictionary<string, float> PetToolScale = new Dictionary<string, float> { ["Savanna"] = 0.3f };
+        private static readonly Dictionary<string, float> PetToolScale = new Dictionary<string, float> { ["Savanna"] = 0.3f, ["Wetland"] = 0.8f };
 
         // Juice particles that play around each habitat type's toy (thrown / picked up / dropped).
         private static readonly Dictionary<string, JuiceKind> ToyJuice = new Dictionary<string, JuiceKind>

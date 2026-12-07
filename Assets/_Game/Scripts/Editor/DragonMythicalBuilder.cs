@@ -124,6 +124,9 @@ namespace RainbowZoo.Editor
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
             if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
             HabitatPropsBuilder.ApplyToonOutline(material); // dark outline instead of the template's white (which glows)
+            // The Hyper3D body has parts that touch (wings, legs, tail against the torso); at the standard width the outline hull of one part
+            // pokes through its neighbour as dark triangles when the dragon moves, so keep the edge thin.
+            if (material.HasProperty("_Outline_Width")) material.SetFloat("_Outline_Width", 1.5f);
             HabitatPropsBuilder.ApplyToonShading(material, texture); // shadows = darkened colours, not the template's flat white
             EditorUtility.SetDirty(material);
             return material;

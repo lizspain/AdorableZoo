@@ -398,12 +398,60 @@ namespace RainbowZoo.Animals
             snoreRoutine = null;
         }
 
+        // Where this animal's mouth/beak is: the toy's carry point, also where sleep bubbles come from.
+        private const float SnoreBubbleScale = 0.45f;
+        private const float SnoutSearchRadius = 0.6f;   // only mesh within this distance of the carry bone counts as "head"
+        private const float SnoutTipInset = 0.02f;      // pull the point slightly back inside the tip
+        private bool carryResolved;
+        private Vector3 carryLocal;
+
+        private Vector3 CarryWorldPosition() => runtimeAttachmentPoint != null ? runtimeAttachmentPoint.TransformPoint(CarryLocalPosition()) : transform.position + Vector3.up * 0.7f;
+
+        private Vector3 CarryLocalPosition()
+        {
+            if (carryResolved) return carryLocal;
+            carryLocal = definition.ToyAttachmentOffset;
+            if (definition.ToyAtSnoutTip && runtimeAttachmentPoint != null && TryFindSnoutTipLocal(out var tip)) carryLocal = tip;
+            carryResolved = true;
+            return carryLocal;
+        }
+
+        /// <summary>Forward-most mesh vertex within SnoutSearchRadius of the carry bone, expressed in that bone's local space (so it follows the head through every animation).</summary>
+        private bool TryFindSnoutTipLocal(out Vector3 local)
+        {
+            local = Vector3.zero;
+            var head = runtimeAttachmentPoint.position;
+            var forward = transform.forward;
+            bool found = false;
+            float best = float.NegativeInfinity;
+            var tip = Vector3.zero;
+            var baked = new Mesh();
+            var verts = new List<Vector3>();
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                smr.BakeMesh(baked, true);
+                baked.GetVertices(verts);
+                var toWorld = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in verts)
+                {
+                    var world = toWorld.MultiplyPoint3x4(v);
+                    if ((world - head).sqrMagnitude > SnoutSearchRadius * SnoutSearchRadius) continue;
+                    float along = Vector3.Dot(world - head, forward);
+                    if (along > best) { best = along; tip = world; found = true; }
+                }
+            }
+            UnityEngine.Object.Destroy(baked);
+            if (!found) return false;
+            local = runtimeAttachmentPoint.InverseTransformPoint(tip - forward * SnoutTipInset);
+            return true;
+        }
+
         private IEnumerator SnoreBubbles()
         {
             while (true)
             {
                 yield return new WaitForSeconds(UnityEngine.Random.Range(snoreBubbleSeconds.x, snoreBubbleSeconds.y));
-                if (!isSimplified) JuiceVfx.Play(JuiceKind.Bubble, transform.position + Vector3.up * 0.7f);
+                if (!isSimplified) JuiceVfx.Play(JuiceKind.Bubble, CarryWorldPosition(), SnoreBubbleScale);
             }
         }
 
@@ -537,7 +585,7 @@ namespace RainbowZoo.Animals
             // visually rest (e.g. a head bone's pivot can sit at the top of the skull rather than
             // near the mouth). ToyAttachmentOffset/RotationOffset are tuned per species via
             // Rainbow Zoo > Content > Toy Attachment Preview.
-            toy.localPosition = definition.ToyAttachmentOffset;
+            toy.localPosition = CarryLocalPosition();
             toy.localRotation = Quaternion.Euler(definition.ToyAttachmentRotationOffset);
             if (habitat != null && habitat.CareKit != null && habitat.CareKit.HasToyJuice)
             {

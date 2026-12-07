@@ -69,13 +69,14 @@ namespace RainbowZoo.Core
             if (newLibrary != null) library = newLibrary;
         }
 
-        /// <summary>Plays one burst of this kind at position. Returns false if nothing could be played.</summary>
-        public static bool Play(JuiceKind kind, Vector3 position)
+        /// <summary>Plays one burst of this kind at position (scale shrinks or grows the whole burst). Returns false if nothing could be played.</summary>
+        public static bool Play(JuiceKind kind, Vector3 position, float scale = 1f)
         {
             var ps = Rent(kind);
             if (ps == null) return false;
 
             ps.transform.position = position;
+            ps.transform.localScale = Vector3.one * scale; // pooled, so always reset
             ps.Clear(true);
             ps.Play(true);
 

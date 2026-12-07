@@ -26,6 +26,8 @@ namespace RainbowZoo.Core
         [SerializeField] private Vector3 toyAttachmentOffset;
         [Tooltip("Local rotation offset (Euler degrees) from AttachmentPoint for the carried Toy.")]
         [SerializeField] private Vector3 toyAttachmentRotationOffset;
+        [Tooltip("When true the carry point (toy, sleep bubbles) is found at runtime as the forward-most point of the mesh near the AttachmentPoint bone -- the tip of a beak or snout -- instead of using ToyAttachmentOffset. For species whose bone axes make a hand-set offset land somewhere else (the Flamingo's landed over its back).")]
+        [SerializeField] private bool toyAtSnoutTip;
 
         [Header("Toy Appearance")]
         [Tooltip("Mesh/material the shared zoo Toy swaps to when playing with this species. Same Toy object, different skin.")]
@@ -67,6 +69,7 @@ namespace RainbowZoo.Core
         public Transform AttachmentPoint => attachmentPoint;
         public Vector3 ToyAttachmentOffset => toyAttachmentOffset;
         public Vector3 ToyAttachmentRotationOffset => toyAttachmentRotationOffset;
+        public bool ToyAtSnoutTip => toyAtSnoutTip;
         public ToyAppearance ToyAppearance => toyAppearance;
         public GameObject PetVfx => petVfx;
         public GameObject PlayVfx => playVfx;
