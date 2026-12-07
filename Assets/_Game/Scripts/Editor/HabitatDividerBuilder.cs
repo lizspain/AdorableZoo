@@ -1,3 +1,4 @@
+using RainbowZoo.Animals;
 using RainbowZoo.Core;
 using UnityEditor;
 using UnityEngine;
