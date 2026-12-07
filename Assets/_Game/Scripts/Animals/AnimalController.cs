@@ -78,6 +78,13 @@ namespace RainbowZoo.Animals
         private bool isSimplified;
         private float sleepEndTime;
         private Coroutine snoreRoutine;
+        private Coroutine calmNapRoutine;
+        private Vector3 calmNapBaseScale;
+
+        // Calm nap (AnimalDefinition.CalmSleepPose): Idle in slow motion plus a gentle breathing scale.
+        private const float CalmNapAnimatorSpeed = 0.2f;
+        private const float CalmNapBreathAmount = 0.018f;
+        private const float CalmNapBreathSeconds = 3.6f;
 
         public AnimalDefinition Definition => definition;
 
@@ -318,8 +325,42 @@ namespace RainbowZoo.Animals
             state = State.Sleeping;
             sleepEndTime = Time.time + UnityEngine.Random.Range(minSleepSeconds, maxSleepSeconds);
             if (agent != null && agent.isOnNavMesh) agent.ResetPath();
-            controllerPetZoo.mecanim.SetBool(ParamResting, true);
+            if (definition != null && definition.CalmSleepPose)
+            {
+                // The vendor Rest clip for these species rolls/wiggles, so hold the calm Idle pose instead.
+                calmNapRoutine = StartCoroutine(CalmNap());
+            }
+            else
+            {
+                controllerPetZoo.mecanim.SetBool(ParamResting, true);
+            }
             snoreRoutine = StartCoroutine(SnoreBubbles());
+        }
+
+        private IEnumerator CalmNap()
+        {
+            var visual = controllerPetZoo.mecanim.transform;
+            calmNapBaseScale = visual.localScale;
+            controllerPetZoo.mecanim.speed = CalmNapAnimatorSpeed;
+            float t = 0f;
+            while (true)
+            {
+                t += Time.deltaTime;
+                visual.localScale = calmNapBaseScale * (1f + CalmNapBreathAmount * Mathf.Sin(t * Mathf.PI * 2f / CalmNapBreathSeconds));
+                yield return null;
+            }
+        }
+
+        private void EndCalmNap()
+        {
+            if (calmNapRoutine == null) return;
+            StopCoroutine(calmNapRoutine);
+            calmNapRoutine = null;
+            if (controllerPetZoo != null && controllerPetZoo.mecanim != null)
+            {
+                controllerPetZoo.mecanim.speed = 1f;
+                controllerPetZoo.mecanim.transform.localScale = calmNapBaseScale;
+            }
         }
 
         /// <summary>
@@ -330,6 +371,7 @@ namespace RainbowZoo.Animals
         {
             if (state != State.Sleeping) return;
             StopSnoring();
+            EndCalmNap();
             controllerPetZoo.mecanim.SetBool(ParamResting, false);
             state = State.Reacting; // keeps new interactions queued until the get-up transition is done
             StartCoroutine(FinishWake());
@@ -346,6 +388,7 @@ namespace RainbowZoo.Animals
         private void EndSleepKeepingPose()
         {
             StopSnoring();
+            EndCalmNap();
             state = State.Reacting;
         }
 

@@ -35,3 +35,4 @@ MonoBehaviour:
   isMythical: 1
   rarityTag: standard
   isIntroductory: 0
+  calmSleepPose: 1

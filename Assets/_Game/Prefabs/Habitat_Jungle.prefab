@@ -45,8 +45,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifierVolume
   m_SerializedVersion: 0
-  m_Size: {x: 0.8043317, y: 0.94575256, z: 0.82}
-  m_Center: {x: 0, y: 0.2728763, z: 0}
+  m_Size: {x: 0.7994261, y: 0.97301537, z: 0.82}
+  m_Center: {x: 0, y: 0.2865077, z: 0}
   m_Area: 1
   m_AffectedAgents: ffffffff
 --- !u!1 &3600930723720321677
@@ -188,6 +188,96 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5517045062465552300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4416352214243450573}
+  - component: {fileID: 7744145619895238709}
+  - component: {fileID: 6314119336070198746}
+  m_Layer: 0
+  m_Name: Fill
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &4416352214243450573
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5517045062465552300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2812082141616878308}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7744145619895238709
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5517045062465552300}
+  m_Mesh: {fileID: 4341143657291175986, guid: c778b9f6a336649409ec7dcc273a813d, type: 3}
+--- !u!23 &6314119336070198746
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5517045062465552300}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a28cc42fd2c40d44f8b4d4a469988a10, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1001 &4773633856953763654
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -279,6 +369,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8270349568905356651, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1219536455109325617}
+    - targetCorrespondingSourceObject: {fileID: 7294106797081294242, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4416352214243450573}
     - targetCorrespondingSourceObject: {fileID: 1270799316019915628, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2326543642654083154}
@@ -317,7 +410,10 @@ MonoBehaviour:
   foodPourPrefab: {fileID: 5550859726027382761, guid: a061015da839974439dcba107d739677, type: 3}
   petToolPrefab: {fileID: 6824597584586125242, guid: 225c05c5dda1bb94abf156fd396a3284, type: 3}
   juiceLibrary: {fileID: 11400000, guid: 6aad04ffadd97814f8be592e0016d635, type: 2}
-  petToolYawDegrees: 0
+  petToolEulerDegrees: {x: 0, y: 0, z: 0}
+  petToolScale: 1
+  toyJuiceKind: 4
+  hasToyJuice: 1
 --- !u!1 &728687892057502004 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5198151732054914674, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}
@@ -342,8 +438,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.88041466, y: 0.5571907, z: 0.9}
-  m_Center: {x: 0, y: 0.27859536, z: 0}
+  m_Size: {x: 0.8742826, y: 0.5912692, z: 0.9}
+  m_Center: {x: 0, y: 0.2956346, z: 0}
 --- !u!114 &4561068053722601867
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -358,8 +454,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::RainbowZoo.Animals.FoodBowlVisual
   emptyMesh: {fileID: 7684486943289437800, guid: 7dd382369648faa41a468dd9534c605a, type: 3}
   emptyMaterial: {fileID: 2100000, guid: 8af27811e8d92354792bdbd233e47bb4, type: 2}
-  fullMesh: {fileID: -1843899620214032067, guid: f4437c3b25b5bc3469079bc1033a3bf3, type: 3}
-  fullMaterial: {fileID: 2100000, guid: a28cc42fd2c40d44f8b4d4a469988a10, type: 2}
+  fillMesh: {fileID: 4341143657291175986, guid: c778b9f6a336649409ec7dcc273a813d, type: 3}
+  fillMaterial: {fileID: 2100000, guid: a28cc42fd2c40d44f8b4d4a469988a10, type: 2}
+  fillObject: {fileID: 5517045062465552300}
+--- !u!4 &2812082141616878308 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7294106797081294242, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}
+  m_PrefabInstance: {fileID: 4773633856953763654}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3528981173833916973 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8270349568905356651, guid: d0a86b3d85938df4ca1a3b3413d80d62, type: 3}

@@ -180,7 +180,9 @@ def new_action(name):
 
 def sine(t, phase=0.0, amp=1.0): return amp * math.sin(2 * math.pi * t + phase)
 
-LEGS = {'FrontUpper_L': 0.0, 'FrontUpper_R': 0.5, 'HindUpper_L': 0.5, 'HindUpper_R': 0.0}  # diagonal gait phases
+# Pace gait: the legs on one side move together, so the front and hind leg on a side never swing toward each other. (The
+# diagonal gait did, and the thick legs passed through one another -- measured with the self-intersection census.)
+LEGS = {'FrontUpper_L': 0.0, 'HindUpper_L': 0.0, 'FrontUpper_R': 0.5, 'HindUpper_R': 0.5}
 
 def clip(name, frames, pose_fn, loop=True):
     a = new_action(name)
@@ -193,14 +195,17 @@ def clip(name, frames, pose_fn, loop=True):
     # make loops seamless: last key == first key already (t=1 equals t=0 for periodic fns)
     return a
 
-def leg_cycle(t, swing, lift):
+def leg_cycle(t, swing, lift, hind_fold=-0.8):
+    """lift: max fold in degrees (a number, or {'Front': .., 'Hind': ..}); hind_fold scales/flips the hind legs' fold
+    (negative bends the hind foot forward, positive backward -- backward keeps it clear of the front legs when tucked)."""
     for up, ph in LEGS.items():
         side = up.split('_')[1]; kind = up.split('_')[0].replace('Upper', '')
         s = sine(t, ph * 2 * math.pi, swing)           # +s moves foot backward (+Y)
         set_rot(up, (-s, 0, 0))
         # lower leg folds while the leg swings forward
-        fold = max(0.0, -sine(t, ph * 2 * math.pi + math.pi / 2, 1.0)) * lift
-        set_rot(f'{kind}Lower_{side}', (fold if kind == 'Front' else -fold * 0.8, 0, 0))
+        top = lift[kind] if isinstance(lift, dict) else lift
+        fold = max(0.0, -sine(t, ph * 2 * math.pi + math.pi / 2, 1.0)) * top
+        set_rot(f'{kind}Lower_{side}', (fold if kind == 'Front' else fold * hind_fold, 0, 0))
 
 # --- clips ------------------------------------------------------------------------------
 def idle(t):
@@ -212,7 +217,7 @@ def idle(t):
     for s in 'LR':
         set_rot(f'WingUpper_{s}', (0, (1 if s == 'L' else -1) * sine(t, 0.3, 4), 0))
 def walk(t):
-    leg_cycle(t, 24, 40)
+    leg_cycle(t, 22, 40)
     pose['Root'].location = (0, 0, sine(2 * t, 0, 0.012) * 1.0)
     set_rot('Spine', (0, 0, sine(t, 0, 4)))
     set_rot('Chest', (0, 0, sine(t, math.pi, 4)))
@@ -226,7 +231,7 @@ def run(t):
     # The Run clip is the dragon's flying gait (the game lifts the model off the ground while it runs, see
     # FlightHover.cs): big two-flaps-per-cycle wingbeats, legs tucked up under the body.
     flap = 2 * t
-    leg_cycle(t, 12, 80)
+    leg_cycle(t, 8, {'Front': 30, 'Hind': 60}, 0.8)
     # body rises on the downstroke's end, sinks on the upstroke
     pose['Root'].location = (0, 0, 0.05 * sine(flap, -0.5 * math.pi, 1.0))
     set_rot('Spine', (sine(flap, 0.6, 4), 0, sine(t, 0, 3)))
@@ -236,9 +241,11 @@ def run(t):
     for i in range(1, 5): set_rot(f'Tail{i}', (sine(flap, 0.5 * i, 7), 0, sine(t, 0.2 - 0.4 * i, 9)))
     for s in 'LR':
         sg = 1 if s == 'L' else -1
-        # wings sweep from well below the body line (-25) to high overhead (+75); the outer wing lags the shoulder
-        set_rot(f'WingUpper_{s}', (0, sg * (25 + 50 * sine(flap, 0, 1.0)), 0))
-        set_rot(f'WingLower_{s}', (0, sg * (10 + 38 * sine(flap, -0.9, 1.0)), 0))
+        # Big flaps without the wing root cutting into the back: a scan of static wing angles showed the shoulder joint clips the
+        # torso past about +48 / below about -12 degrees, while the lower (outer) wing is clean across -30..+50. So the shoulder
+        # stays inside -10..+48 and most of the sweep comes from the outer wing, which lags the shoulder.
+        set_rot(f'WingUpper_{s}', (0, sg * (19 + 29 * sine(flap, 0, 1.0)), 0))
+        set_rot(f'WingLower_{s}', (0, sg * (10 + 40 * sine(flap, -0.9, 1.0)), 0))
 def eat(t):
     # head dips to the dish, two chomps, back up.  Smooth envelope 0->1->0
     env = math.sin(math.pi * min(1.0, t * 1.0)) ** 0.5
@@ -253,10 +260,12 @@ def eat(t):
 def rest(t):
     # Sleeping dragon (also the Pet pose): belly on the ground, legs folded under, wings tucked, head resting low,
     # tail curled, slow breathing.  Same Rest slot every vendor animal uses for lying down.
-    drop = Vector((0, 0, -0.05 * SCALE))                      # armature-space drop of the whole body
+    drop = Vector((0, 0, -0.07 * SCALE))                      # armature-space drop of the whole body
     pose['Root'].location = rest3['Root'].inverted() @ drop
     breathe = sine(t, 0, 1.0)
-    for kind, up_deg, fold_deg in (('Front', -55, 95), ('Hind', -70, -95)):
+    # Both pairs of legs fold their feet backward under the body (a hind fold bending the other way drove the feet into the
+    # front legs); census-checked.
+    for kind, up_deg, fold_deg in (('Front', -50, 80), ('Hind', -55, 75)):
         for s in 'LR':
             set_rot(f'{kind}Upper_{s}', (up_deg, 0, 0))
             set_rot(f'{kind}Lower_{s}', (fold_deg, 0, 0))
@@ -267,8 +276,8 @@ def rest(t):
     for i in range(1, 5): set_rot(f'Tail{i}', (0, 0, 24 + 2 * breathe))
     for s in 'LR':
         sg = 1 if s == 'L' else -1
-        set_rot(f'WingUpper_{s}', (0, sg * (-18 + 2 * breathe), 0))
-        set_rot(f'WingLower_{s}', (0, sg * -24, 0))
+        set_rot(f'WingUpper_{s}', (0, sg * (4 + 2 * breathe), 0))   # shoulder angles below about -12 push the wing root into the back
+        set_rot(f'WingLower_{s}', (0, sg * 0, 0))
 def jump(t):
     # 0-0.25 crouch, 0.25-0.6 launch/air with wings open, 0.6-1 land and settle
     def smooth(a, b, x): x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x)
@@ -283,12 +292,14 @@ def jump(t):
     set_rot('Head', (8 * squash - 12 * air, 0, 0))
     for kind in ('Front', 'Hind'):
         for s in 'LR':
-            set_rot(f'{kind}Upper_{s}', ((-30 * squash + 35 * air) * (1 if kind == 'Hind' else -0.6), 0, 0))
-            set_rot(f'{kind}Lower_{s}', ((50 * squash - 25 * air) * (1 if kind == 'Front' else -1), 0, 0))
+            # Gentle leg folds, both bending the same way: bigger / opposed folds drove the front and hind feet into each other.
+            set_rot(f'{kind}Upper_{s}', (0.3 * (-30 * squash + 35 * air) * (1 if kind == 'Hind' else -0.6), 0, 0))
+            set_rot(f'{kind}Lower_{s}', (0.3 * (50 * squash - 25 * air), 0, 0))
     for s in 'LR':
         sg = 1 if s == 'L' else -1
-        set_rot(f'WingUpper_{s}', (0, sg * (60 * air + 10 * sine(4 * t, 0, 1) * air), 0))
-        set_rot(f'WingLower_{s}', (0, sg * 25 * air, 0))
+        # shoulder kept under ~+48 (past that the wing root clips the back); the outer wing opens wider instead
+        set_rot(f'WingUpper_{s}', (0, sg * (36 * air + 6 * sine(4 * t, 0, 1) * air), 0))
+        set_rot(f'WingLower_{s}', (0, sg * 40 * air, 0))
     for i in range(1, 5): set_rot(f'Tail{i}', (-8 * air - 5 * squash, 0, 0))
 
 clip('Idle', 60, idle)

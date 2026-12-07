@@ -51,6 +51,10 @@ namespace RainbowZoo.Core
         [SerializeField] private bool isMythical;
         [SerializeField] private string rarityTag = "standard";
 
+        [Header("Sleep")]
+        [Tooltip("True for species whose vendor Rest clip doesn't read as a nap (the Whale rolls over, the Mermaid cat wiggles). Their nap holds the calm Idle pose in slow motion with a gentle breathing scale instead; petting still plays the Rest clip as usual.")]
+        [SerializeField] private bool calmSleepPose;
+
         [Header("Access")]
         [Tooltip("True for animals included in the free starter roster. False means this animal only becomes available after the full-unlock purchase. Not yet enforced anywhere at runtime -- OfferGenerator/purchase-state gating is separate, later work; this is just the data flag.")]
         [SerializeField] private bool isIntroductory;
@@ -75,6 +79,7 @@ namespace RainbowZoo.Core
         public bool IsMythical => isMythical;
         public string RarityTag => rarityTag;
         public bool IsIntroductory => isIntroductory;
+        public bool CalmSleepPose => calmSleepPose;
 
         /// <summary>Test-only construction hook (Game.Core.Tests only, via InternalsVisibleTo) -- AnimalDefinition assets are otherwise authored exclusively through the Inspector.</summary>
         internal void ConfigureForTests(string id, bool isMythical, bool isIntroductory = false)

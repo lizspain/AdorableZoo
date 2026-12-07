@@ -1,3 +1,4 @@
+using System.IO;
 using RainbowZoo.Animals;
 using RainbowZoo.Core;
 using UnityEditor;
@@ -20,6 +21,21 @@ namespace RainbowZoo.Editor
         private const string PrefabPath = ResourcesDir + "/HabitatDivider.prefab";
         private const float EdgeLength = HabitatRuntime.HalfExtent * 2f;
         private static readonly float[] HeightVariation = { 1.0f, 1.12f, 0.94f, 1.06f, 0.98f, 1.1f };
+
+        /// <summary>
+        /// Builds the prefab by itself the first time the project loads without one (a fresh checkout, or before anyone has run the
+        /// menu item), so habitats get their stone borders without a manual step. Re-run the menu item after changing the model.
+        /// </summary>
+        [InitializeOnLoadMethod]
+        private static void BuildIfMissing()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (File.Exists(PrefabPath)) return;
+                if (AssetDatabase.LoadAssetAtPath<Object>($"{ModelDir}/{ModelName}.fbx") == null) return;
+                Build();
+            };
+        }
 
         [MenuItem("Rainbow Zoo/Content/Build Habitat Divider")]
         private static void Build()
