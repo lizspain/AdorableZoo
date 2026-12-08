@@ -3,10 +3,9 @@ using UnityEngine;
 namespace RainbowZoo.Animals
 {
     /// <summary>
-    /// Lives on a habitat's FoodDish. The empty bowl mesh is always what the dish shows; "full" just switches on a
-    /// child object holding only the food (the Hyper3D "full bowl" model with the bowl itself cut away and the rest
-    /// fitted into the empty bowl's opening -- see Tools/Blender/bowlfill.py). So filling the bowl adds food to the
-    /// bowl that is already there instead of swapping in a differently shaped/rotated bowl. Bowls are empty by
+    /// Lives on a habitat's FoodDish. The empty bowl mesh (one shared round model) is always what the dish shows;
+    /// "full" just switches on a child object holding only the food, which is shaped to sit in that bowl. So filling
+    /// the bowl adds food to the bowl that is already there instead of swapping in a different bowl. Bowls are empty by
     /// default; the feed sequence (FeedBagFx) fills one while the bag pours, and AnimalController empties it again
     /// once the animal finishes its eat animation.
     /// </summary>
