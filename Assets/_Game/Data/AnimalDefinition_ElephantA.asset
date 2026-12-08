@@ -16,10 +16,11 @@ MonoBehaviour:
   displayName: Elephant A
   animalPrefab: {fileID: 1422595996776912, guid: 6430e88481a5848a3a756beaf3f35b9a, type: 3}
   habitatPrefabOverride: {fileID: 2540486399510608944, guid: c028765533d44b64c996ae96ab9e67d0, type: 3}
-  animatorController: {fileID: 0}
+  animatorController: {fileID: 22100000, guid: 1c9135be997986a44929799191a3b747, type: 2}
   attachmentPoint: {fileID: 4299837541599496, guid: 6430e88481a5848a3a756beaf3f35b9a, type: 3}
   toyAttachmentOffset: {x: 0, y: -0.1316, z: 0.0099}
   toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
+  toyAtSnoutTip: 0
   toyAppearance:
     mesh: {fileID: 784190733524035086, guid: e8f1cdafd18659c459b43b8aa7318903, type: 3}
     materials:
@@ -34,4 +35,5 @@ MonoBehaviour:
   celebrationSfx: {fileID: 8300000, guid: 2cdf9f19ff0a54542a866e965980e95a, type: 3}
   isMythical: 0
   rarityTag: standard
+  calmSleepPose: 0
   isIntroductory: 0

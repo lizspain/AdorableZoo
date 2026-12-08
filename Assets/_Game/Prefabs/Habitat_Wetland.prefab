@@ -411,7 +411,7 @@ MonoBehaviour:
   petToolPrefab: {fileID: 6378372554647129748, guid: 45167ea21a67d28419e93f9ea687e874, type: 3}
   juiceLibrary: {fileID: 11400000, guid: 6aad04ffadd97814f8be592e0016d635, type: 2}
   petToolEulerDegrees: {x: 0, y: 0, z: 0}
-  petToolScale: 1
+  petToolScale: 0.8
   toyJuiceKind: 9
   hasToyJuice: 1
 --- !u!1 &1921304615495819124 stripped

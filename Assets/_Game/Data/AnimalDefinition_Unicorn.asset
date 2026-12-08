@@ -20,6 +20,7 @@ MonoBehaviour:
   attachmentPoint: {fileID: 2920663511003276765, guid: b0d91ab798be3ee4f890d3d5b8b989fa, type: 3}
   toyAttachmentOffset: {x: 0, y: 0, z: 0}
   toyAttachmentRotationOffset: {x: 0, y: 0, z: 0}
+  toyAtSnoutTip: 0
   toyAppearance:
     mesh: {fileID: -483453018142019291, guid: 2c97a17c013059743baee89eeb472900, type: 3}
     materials:
@@ -34,4 +35,5 @@ MonoBehaviour:
   celebrationSfx: {fileID: 8300000, guid: fad53ee0a5644574484354361f4016ef, type: 3}
   isMythical: 1
   rarityTag: standard
+  calmSleepPose: 0
   isIntroductory: 0
