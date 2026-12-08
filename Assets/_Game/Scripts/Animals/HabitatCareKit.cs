@@ -19,6 +19,8 @@ namespace RainbowZoo.Animals
         [SerializeField] private Vector3 petToolEulerDegrees;
         [Tooltip("Multiplies the pet tool's size for this habitat (1 = the default size worked out from the animal).")]
         [SerializeField] private float petToolScale = 1f;
+        [Tooltip("Looping particles carried on the pet tool while it scrubs (the sponges' bubbles). Empty for brushes.")]
+        [SerializeField] private GameObject petToolVfxPrefab;
 
         [Tooltip("Juice particles for this habitat's toy (thrown, picked up, dropped). Unused unless Has Toy Juice is ticked.")]
         [SerializeField] private JuiceKind toyJuiceKind = JuiceKind.Star;
@@ -40,6 +42,10 @@ namespace RainbowZoo.Animals
         public JuiceVfxLibrary JuiceLibrary => juiceLibrary;
         public Vector3 PetToolEulerDegrees => petToolEulerDegrees;
         public float PetToolScale => petToolScale;
+        public GameObject PetToolVfxPrefab => petToolVfxPrefab;
+
+        /// <summary>Editor/builder hook: particles that travel with the pet tool (null for none).</summary>
+        public void SetPetToolVfx(GameObject vfx) => petToolVfxPrefab = vfx;
 
         /// <summary>Editor/builder hook.</summary>
         public void Configure(GameObject foodBag, GameObject foodPour, GameObject petTool, JuiceVfxLibrary juice, Vector3 petToolEuler = default, float petToolScaleMultiplier = 1f)

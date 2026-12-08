@@ -658,7 +658,7 @@ namespace RainbowZoo.Animals
             }
             else
             {
-                StartCoroutine(PetToolFx.Run(transform, petTool, economyConfig.PetAnimationSeconds, habitat.CareKit.PetToolEulerDegrees, habitat.CareKit.PetToolScale));
+                StartCoroutine(PetToolFx.Run(transform, petTool, economyConfig.PetAnimationSeconds, habitat.CareKit.PetToolEulerDegrees, habitat.CareKit.PetToolScale, habitat.CareKit.PetToolVfxPrefab));
             }
 
             controllerPetZoo.mecanim.SetBool(ParamResting, true);

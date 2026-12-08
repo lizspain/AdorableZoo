@@ -17,6 +17,7 @@ namespace RainbowZoo.Editor
         private const string OutputFolder = "Assets/_Game/Prefabs/Vfx";
         private const string MaterialPath = OutputFolder + "/JuiceShapes.mat";
         private const string LibraryPath = OutputFolder + "/JuiceVfxLibrary.asset";
+        internal const string SpongeBubblesPath = OutputFolder + "/SpongeBubbles.prefab";
         private const int Columns = 8;
 
         private struct Recipe
@@ -103,6 +104,7 @@ namespace RainbowZoo.Editor
             }
             library.SetEntries(entries);
             EditorUtility.SetDirty(library);
+            BuildSpongeBubbles(kinds.Length, material);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -213,6 +215,63 @@ namespace RainbowZoo.Editor
                 return null;
             }
             return prefab;
+        }
+
+        /// <summary>
+        /// The sponges' foam: small bubbles that keep appearing around the sponge and pop within a moment. Unlike the
+        /// one-shot juice bursts this loops, and simulates in local space so the bubbles ride along as it scrubs.
+        /// </summary>
+        private static void BuildSpongeBubbles(int rowCount, Material material)
+        {
+            var go = new GameObject("SpongeBubbles");
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.duration = 1f;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy; // grows and shrinks with the tool
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.65f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.02f, 0.10f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+            main.gravityModifier = -0.02f;
+            main.maxParticles = 40;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 22f;
+
+            var shape = ps.shape; // a shell just around a 0.5-long sponge
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 1f;
+            shape.radiusThickness = 0f;
+            shape.scale = new Vector3(0.28f, 0.16f, 0.24f);
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.2f), new Keyframe(0.25f, 1f), new Keyframe(0.85f, 1.15f), new Keyframe(1f, 0f)));
+
+            var sheet = ps.textureSheetAnimation; // the bubble's face-on frame from the juice sheet
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = Columns;
+            sheet.numTilesY = rowCount;
+            sheet.animation = ParticleSystemAnimationType.SingleRow;
+            sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
+            sheet.rowIndex = (int)JuiceKind.Bubble;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            PrefabUtility.SaveAsPrefabAsset(go, SpongeBubblesPath);
+            Object.DestroyImmediate(go);
         }
 
         private static AnimationCurve SizeCurve(SizeStyle style)

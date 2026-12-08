@@ -497,28 +497,29 @@ def make_bowl():
     return ob
 
 # ---------------------------------------------------------------- build
-bpy.ops.wm.read_factory_settings(use_empty=True)
-export(make_ball(), os.path.join(OUT, 'Props', 'ToyBall.fbx'))
-export(make_bowl(), os.path.join(OUT, 'Props', 'FoodBowl.fbx'))
+if __name__ == '__main__':   # build_care_props.py imports the painting helpers above
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    export(make_ball(), os.path.join(OUT, 'Props', 'ToyBall.fbx'))
+    export(make_bowl(), os.path.join(OUT, 'Props', 'FoodBowl.fbx'))
 
-TOYS = {'Farm': toy_farm, 'Jungle': toy_jungle, 'Savanna': toy_savanna, 'Fantasy': toy_fantasy}
-BOWLS = {'Farm': bowl_farm, 'Woodland': bowl_woodland, 'Jungle': bowl_jungle, 'Savanna': bowl_savanna,
-         'Wetland': bowl_wetland, 'Desert': bowl_desert, 'Fantasy': bowl_fantasy}
+    TOYS = {'Farm': toy_farm, 'Jungle': toy_jungle, 'Savanna': toy_savanna, 'Fantasy': toy_fantasy}
+    BOWLS = {'Farm': bowl_farm, 'Woodland': bowl_woodland, 'Jungle': bowl_jungle, 'Savanna': bowl_savanna,
+             'Wetland': bowl_wetland, 'Desert': bowl_desert, 'Fantasy': bowl_fantasy}
 
-for t, paint in TOYS.items():
-    cv = paint()
-    save_png(os.path.join(OUT, 'Habitats', t, f'{t}_Toy_BaseColor.png'), cv.rgb)
-    save_png(os.path.join(OUT, 'Habitats', t, f'{t}_Toy_Normal.png'), normal_map(cv.h, BALL_L, BALL_L), noncolor=True)
-    print('TOY', t)
+    for t, paint in TOYS.items():
+        cv = paint()
+        save_png(os.path.join(OUT, 'Habitats', t, f'{t}_Toy_BaseColor.png'), cv.rgb)
+        save_png(os.path.join(OUT, 'Habitats', t, f'{t}_Toy_Normal.png'), normal_map(cv.h, BALL_L, BALL_L), noncolor=True)
+        print('TOY', t)
 
-floor_len = FLOOR_R / FLOOR_UVR
-du = np.where(V < STRIP_V + 0.02, CIRC, floor_len)
-dv = np.where(V < STRIP_V + 0.02, S_TOTAL / STRIP_V, floor_len)
-for t, paint in BOWLS.items():
-    cv = paint()
-    save_png(os.path.join(OUT, 'Habitats', t, f'{t}_FoodBowl_BaseColor.png'), cv.rgb)
-    nm = normal_map(cv.h, du, dv)
-    nm[np.abs(V - (STRIP_V + 0.02)) < 0.01] = (0.5, 0.5, 1.0)      # no false edge between the strip and the discs
-    save_png(os.path.join(OUT, 'Habitats', t, f'{t}_FoodBowl_Normal.png'), nm, noncolor=True)
-    print('BOWL', t)
-print('DONE')
+    floor_len = FLOOR_R / FLOOR_UVR
+    du = np.where(V < STRIP_V + 0.02, CIRC, floor_len)
+    dv = np.where(V < STRIP_V + 0.02, S_TOTAL / STRIP_V, floor_len)
+    for t, paint in BOWLS.items():
+        cv = paint()
+        save_png(os.path.join(OUT, 'Habitats', t, f'{t}_FoodBowl_BaseColor.png'), cv.rgb)
+        nm = normal_map(cv.h, du, dv)
+        nm[np.abs(V - (STRIP_V + 0.02)) < 0.01] = (0.5, 0.5, 1.0)      # no false edge between the strip and the discs
+        save_png(os.path.join(OUT, 'Habitats', t, f'{t}_FoodBowl_Normal.png'), nm, noncolor=True)
+        print('BOWL', t)
+    print('DONE')

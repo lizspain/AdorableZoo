@@ -30,6 +30,15 @@ namespace RainbowZoo.Editor
         // Habitat types whose toy is the shared ball; the others have their own <Type>_Toy.fbx (acorn, frog ring, cactus).
         private static readonly HashSet<string> BallToys = new HashSet<string> { "Farm", "Jungle", "Savanna", "Fantasy" };
         private const string TemplateMaterialPath = "Assets/Suriyun/Unicorn/Materials/Unicorn/Unicon00.mat";
+        // Species that play with their own toy instead of their habitat's: the monkeys get the banana.
+        private static readonly Dictionary<string, string> SpeciesToy = new Dictionary<string, string>
+        {
+            ["MonkeyA"] = "Jungle_Banana", ["MonkeyB"] = "Jungle_Banana",
+        };
+        // The toon outline is as wide as a tumbleweed's twigs at the default width, which turns the toy into a black blob.
+        private static readonly Dictionary<string, float> ToyOutlineWidth = new Dictionary<string, float> { ["Desert"] = 1f };
+        // Habitat types whose pet tool is a sponge: it foams while it scrubs.
+        private static readonly HashSet<string> SpongeTools = new HashSet<string> { "Woodland", "Wetland" };
 
         // Local-space placement inside Habitat_Base (floor is +/-2, top surface y=0.02; FoodDish sits at (-1.2,-1.2),
         // ToyDropPoint at (0,-1)). Scenery goes in the far (+Z) corner so it never hides the animal or the dish.
@@ -53,15 +62,18 @@ namespace RainbowZoo.Editor
         private static readonly Color ToonShadeTint = new Color(0.62f, 0.56f, 0.72f, 1f);
 
         // Pet tool: extra rotation after it is turned to face the camera (Euler degrees, tool frame) and a per-habitat size multiplier.
-        // Fantasy: (90,0,0) tips the flat hairbrush so its bristles point down at the animal's back.
-        private static readonly Dictionary<string, Vector3> PetToolEuler = new Dictionary<string, Vector3> { ["Fantasy"] = new Vector3(90f, 0f, 0f) };
+        // The Farm and Fantasy brushes are modelled bristles-down; a slight tip toward the camera lets the bristles be seen.
+        private static readonly Dictionary<string, Vector3> PetToolEuler = new Dictionary<string, Vector3>
+        {
+            ["Farm"] = new Vector3(-20f, 0f, 0f), ["Fantasy"] = new Vector3(-20f, 0f, 0f),
+        };
         private static readonly Dictionary<string, float> PetToolScale = new Dictionary<string, float> { ["Savanna"] = 0.3f, ["Wetland"] = 0.8f };
 
         // Juice particles that play around each habitat type's toy (thrown / picked up / dropped).
         private static readonly Dictionary<string, JuiceKind> ToyJuice = new Dictionary<string, JuiceKind>
         {
             ["Farm"] = JuiceKind.Feather, ["Woodland"] = JuiceKind.PawPrint, ["Jungle"] = JuiceKind.Leaf, ["Savanna"] = JuiceKind.PuffCloud,
-            ["Wetland"] = JuiceKind.Droplet, ["Desert"] = JuiceKind.Flower, ["Fantasy"] = JuiceKind.Rainbow,
+            ["Wetland"] = JuiceKind.Droplet, ["Desert"] = JuiceKind.PuffCloud, ["Fantasy"] = JuiceKind.Rainbow,
         };
         private static readonly Vector3 DishPosition = new Vector3(-1.2f, 0.02f, -1.2f);
         private static readonly Vector3 SceneryLocalPosition = new Vector3(1.1f, 0.02f, 0.6f); // anchor is at z=0.5 -> world z~1.1
@@ -109,6 +121,10 @@ namespace RainbowZoo.Editor
                 var toy = BallToys.Contains(type)
                     ? LoadSkinned(BallMeshPath, $"{ModelRoot}/{type}", $"{type}_Toy", template)
                     : LoadProp(type, "Toy", template);
+                if (toy.material != null && ToyOutlineWidth.TryGetValue(type, out var outline) && toy.material.HasProperty("_Outline_Width"))
+                {
+                    toy.material.SetFloat("_Outline_Width", outline);
+                }
                 var scenery = LoadProp(type, "Scenery", template);
                 var ground = BuildGroundMaterial(type, template);
                 if (bowl.mesh == null || fill.mesh == null || toy.mesh == null || scenery.mesh == null || ground == null)
@@ -126,6 +142,7 @@ namespace RainbowZoo.Editor
                     petToolEuler = PetToolEuler.TryGetValue(type, out var euler) ? euler : Vector3.zero,
                     toyJuice = ToyJuice[type],
                     petToolScale = PetToolScale.TryGetValue(type, out var toolScale) ? toolScale : 1f,
+                    petToolVfx = SpongeTools.Contains(type) ? AssetDatabase.LoadAssetAtPath<GameObject>(JuiceVfxBuilder.SpongeBubblesPath) : null,
                 };
                 var habitatPrefab = BuildHabitatVariant(type, baseHabitat, bowl, fill, scenery, ground, kit);
                 if (habitatPrefab == null) continue;
@@ -133,7 +150,14 @@ namespace RainbowZoo.Editor
 
                 foreach (var id in Species[type])
                 {
-                    if (WireDefinition(id, habitatPrefab, toy)) wired++;
+                    var speciesToy = toy;
+                    if (SpeciesToy.TryGetValue(id, out var toyName))
+                    {
+                        var own = LoadPropAt($"{ModelRoot}/{type}", toyName, template);
+                        if (own.mesh != null) speciesToy = own;
+                        else Debug.LogWarning($"[HabitatPropsBuilder] {id}: no {toyName} toy under {ModelRoot}/{type} -- using the habitat's.");
+                    }
+                    if (WireDefinition(id, habitatPrefab, speciesToy)) wired++;
                 }
             }
 
@@ -297,6 +321,7 @@ namespace RainbowZoo.Editor
             public Vector3 petToolEuler;
             public JuiceKind toyJuice;
             public float petToolScale;
+            public GameObject petToolVfx;
         }
 
         /// <summary>
@@ -410,6 +435,7 @@ namespace RainbowZoo.Editor
                 if (careKit == null) careKit = root.AddComponent<HabitatCareKit>();
                 careKit.Configure(kitAssets.foodBag, kitAssets.foodPour, kitAssets.petTool, kitAssets.juice, kitAssets.petToolEuler, kitAssets.petToolScale);
                 careKit.SetToyJuice(kitAssets.toyJuice);
+                careKit.SetPetToolVfx(kitAssets.petToolVfx);
 
                 // Animals walk around the bowl and the scenery, not through them: carve each footprint out of the
                 // habitat's NavMesh bake with a "Not Walkable" modifier volume. (The scenery's own mesh is excluded from

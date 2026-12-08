@@ -17,7 +17,8 @@ namespace RainbowZoo.Animals
 
         /// <param name="toolEulerDegrees">Extra rotation of the tool in its own frame, applied after it is turned to face the camera (HabitatCareKit.PetToolEulerDegrees).</param>
         /// <param name="toolScaleMultiplier">Per-habitat size multiplier (HabitatCareKit.PetToolScale).</param>
-        public static IEnumerator Run(Transform animal, GameObject toolPrefab, float totalSeconds, Vector3 toolEulerDegrees = default, float toolScaleMultiplier = 1f)
+        /// <param name="toolVfxPrefab">Looping particles parented to the tool so they stay with it (sponge bubbles), or null.</param>
+        public static IEnumerator Run(Transform animal, GameObject toolPrefab, float totalSeconds, Vector3 toolEulerDegrees = default, float toolScaleMultiplier = 1f, GameObject toolVfxPrefab = null)
         {
             if (toolPrefab == null || totalSeconds <= 0f) yield break;
 
@@ -41,6 +42,8 @@ namespace RainbowZoo.Animals
 
             var tool = Object.Instantiate(toolPrefab, startHome, Quaternion.identity);
             tool.name = "PetTool (pet fx)";
+            tool.transform.localScale = Vector3.zero; // pops in below; also keeps the first bubbles from flashing full size
+            if (toolVfxPrefab != null) Object.Instantiate(toolVfxPrefab, tool.transform, false); // destroyed with the tool
 
             float nextHeart = 0.35f;
             for (float t = 0f; t < totalSeconds; t += Time.deltaTime)
