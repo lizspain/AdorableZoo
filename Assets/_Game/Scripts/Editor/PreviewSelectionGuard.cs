@@ -4,7 +4,7 @@ namespace RainbowZoo.Editor
 {
     /// <summary>
     /// Deselects any Hierarchy object that's about to be torn down by exiting Play Mode, if it's
-    /// one of the runtime-only preview objects OfferTableauController/ToyAttachmentPreviewWindow
+    /// one of the runtime-only preview objects OfferTableauController/ToyOffsetEditorWindow
     /// create (named "[TableauPreview...]" / "[Preview] ..."). The per-object Selection-null
     /// guards already in each ClearPreview() only cover destroys that happen *during* Play --
     /// they can't run for the mass teardown Unity performs when Play Mode itself exits, so a
