@@ -22,10 +22,12 @@ namespace RainbowZoo.Core
         [Tooltip("Child transform on animalPrefab the shared Toy parents to while being carried.")]
         [SerializeField] private Transform attachmentPoint;
 
-        [Tooltip("Local position offset from AttachmentPoint where the carried Toy actually sits -- a bone's own pivot isn't always where a toy should visually rest (e.g. a head bone's pivot can be at the top of the skull, not near the mouth). Set via Rainbow Zoo > Content > Toy Attachment Preview, not hand-typed.")]
+        [Tooltip("Local position offset from AttachmentPoint where the carried Toy actually sits -- a bone's own pivot isn't always where a toy should visually rest (e.g. a head bone's pivot can be at the top of the skull, not near the mouth). Set via Rainbow Zoo > Content > Toy Offset Editor (or seeded by Auto-Place Toy Offsets), not hand-typed.")]
         [SerializeField] private Vector3 toyAttachmentOffset;
         [Tooltip("Local rotation offset (Euler degrees) from AttachmentPoint for the carried Toy.")]
         [SerializeField] private Vector3 toyAttachmentRotationOffset;
+        [Tooltip("Where ToyAttachmentOffset came from. Auto-Place Toy Offsets never overwrites HandTuned (or starter) animals, so hand adjustments made in the Toy Offset Editor survive re-runs.")]
+        [SerializeField] private ToyOffsetSource toyOffsetSource;
         [Tooltip("When true the carry point (toy, sleep bubbles) is found at runtime as the forward-most point of the mesh near the AttachmentPoint bone -- the tip of a beak or snout -- instead of using ToyAttachmentOffset. For species whose bone axes make a hand-set offset land somewhere else (the Flamingo's landed over its back).")]
         [SerializeField] private bool toyAtSnoutTip;
 
@@ -69,6 +71,7 @@ namespace RainbowZoo.Core
         public Transform AttachmentPoint => attachmentPoint;
         public Vector3 ToyAttachmentOffset => toyAttachmentOffset;
         public Vector3 ToyAttachmentRotationOffset => toyAttachmentRotationOffset;
+        public ToyOffsetSource ToyOffsetSource => toyOffsetSource;
         public bool ToyAtSnoutTip => toyAtSnoutTip;
         public ToyAppearance ToyAppearance => toyAppearance;
         public GameObject PetVfx => petVfx;
@@ -91,6 +94,15 @@ namespace RainbowZoo.Core
             this.isMythical = isMythical;
             this.isIntroductory = isIntroductory;
         }
+    }
+
+    /// <summary>Provenance of AnimalDefinition.ToyAttachmentOffset (editor bookkeeping only; nothing at runtime reads it).</summary>
+    public enum ToyOffsetSource
+    {
+        NotSet = 0,
+        Auto = 1,
+        CopiedFromTwin = 2,
+        HandTuned = 3,
     }
 
     [System.Serializable]
