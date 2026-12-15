@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="project://database/Assets/_Game/UI/USS/theme.uss" />
+    <Style src="project://database/Assets/_Game/UI/USS/StartScreen.uss" />
+    <ui:VisualElement name="start-root" class="start-root rainbow-zoo-theme">
+        <ui:VisualElement name="start-wash" class="start-wash" picking-mode="Ignore" />
+        <ui:VisualElement name="start-sign" class="start-sign wood-slab" picking-mode="Ignore">
+            <!-- Text is set from GameBranding.Title at runtime; this is only the Builder preview. -->
+            <ui:Label name="start-title" text="My Rainbow Zoo" class="start-title" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="start-play-well" class="start-play-well wood-cavity" picking-mode="Ignore">
+            <ui:Button name="start-play" class="start-play wood-block wood--sage" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
