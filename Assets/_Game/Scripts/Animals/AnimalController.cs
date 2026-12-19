@@ -54,6 +54,8 @@ namespace RainbowZoo.Animals
         [SerializeField] private float maxSleepSeconds = 30f;
         [Tooltip("How long the get-up transition is given before the animal wanders (or reacts to whatever woke it).")]
         [SerializeField] private float sleepWakeSeconds = 0.7f;
+        [Tooltip("Cross-fade time from the lying-down (Rest) or head-down (Eat) pose back to Idle. The animal holds still for this, and only walks off once it is standing.")]
+        [SerializeField] private float standUpBlendSeconds = 0.35f;
         [Tooltip("Seconds between the little snore bubbles floating up while it sleeps (random between the two).")]
         [SerializeField] private Vector2 snoreBubbleSeconds = new Vector2(1.8f, 3.2f);
 
@@ -90,6 +92,9 @@ namespace RainbowZoo.Animals
 
         private static readonly int ParamEating = Animator.StringToHash("eating");
         private static readonly int ParamResting = Animator.StringToHash("resting");
+        private static readonly int StateIdle = Animator.StringToHash("Base.Idle");
+        private static readonly int StateRest = Animator.StringToHash("Base.Rest");
+        private static readonly int StateEat = Animator.StringToHash("Base.Eat");
 
         private void Awake()
         {
@@ -324,7 +329,11 @@ namespace RainbowZoo.Animals
 
             state = State.Sleeping;
             sleepEndTime = Time.time + UnityEngine.Random.Range(minSleepSeconds, maxSleepSeconds);
-            if (agent != null && agent.isOnNavMesh) agent.ResetPath();
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.ResetPath();
+                agent.isStopped = true; // held in place for the whole nap; StandUpInPlace releases it
+            }
             if (definition != null && definition.CalmSleepPose)
             {
                 // The vendor Rest clip for these species rolls/wiggles, so hold the calm Idle pose instead.
@@ -379,10 +388,50 @@ namespace RainbowZoo.Animals
 
         private IEnumerator FinishWake()
         {
-            yield return new WaitForSeconds(sleepWakeSeconds);
+            yield return StandUpInPlace(sleepWakeSeconds);
             state = State.IdleWander;
             ResumeAfterFree();
         }
+
+        /// <summary>
+        /// Gets the animal back on its feet before it is allowed to move again. Every vendor controller's
+        /// Rest -> Idle and Eat -> Idle transitions are gated on speed &gt; 0.1, not on the resting/eating
+        /// bools, so clearing the bool alone left the animal lying (or head-down) until the NavMeshAgent
+        /// had already started moving it -- it slid across the habitat while the pose blended out. This
+        /// keeps the agent stopped, cross-fades straight to Idle, waits for that to finish (bounded by
+        /// maxSeconds), and only then lets the agent move.
+        /// </summary>
+        private IEnumerator StandUpInPlace(float maxSeconds)
+        {
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.ResetPath();
+                agent.isStopped = true;
+            }
+
+            var animator = controllerPetZoo != null ? controllerPetZoo.mecanim : null;
+            if (animator != null && animator.isActiveAndEnabled)
+            {
+                bool lyingOrEating = IsStillPose(animator.GetCurrentAnimatorStateInfo(0).fullPathHash)
+                    || (animator.IsInTransition(0) && IsStillPose(animator.GetNextAnimatorStateInfo(0).fullPathHash));
+                if (lyingOrEating && animator.HasState(0, StateIdle))
+                {
+                    animator.CrossFadeInFixedTime(StateIdle, standUpBlendSeconds, 0);
+                }
+                yield return null; // the cross-fade starts on the Animator's next update
+
+                float waited = 0f;
+                while (waited < maxSeconds && (animator.IsInTransition(0) || IsStillPose(animator.GetCurrentAnimatorStateInfo(0).fullPathHash)))
+                {
+                    waited += Time.deltaTime;
+                    yield return null;
+                }
+            }
+
+            if (agent != null && agent.isOnNavMesh) agent.isStopped = isSimplified;
+        }
+
+        private static bool IsStillPose(int fullPathHash) => fullPathHash == StateRest || fullPathHash == StateEat;
 
         /// <summary>Leaves the sleeping state without touching the Rest pose (the caller carries straight on in it).</summary>
         private void EndSleepKeepingPose()
@@ -651,6 +700,14 @@ namespace RainbowZoo.Animals
         {
             state = State.Reacting;
 
+            // Stand still to be brushed. Without this an animal tapped mid-walk kept following its wander
+            // path under the brush, then lay down wherever it happened to arrive.
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.ResetPath();
+                agent.isStopped = true;
+            }
+
             var petTool = habitat != null && habitat.CareKit != null ? habitat.CareKit.PetToolPrefab : null;
             if (petTool == null)
             {
@@ -674,6 +731,7 @@ namespace RainbowZoo.Animals
 
             yield return new WaitForSeconds(jumpCelebrationSeconds);
 
+            if (agent != null && agent.isOnNavMesh) agent.isStopped = isSimplified;
             state = State.IdleWander;
             ResumeAfterFree();
         }
@@ -770,6 +828,8 @@ namespace RainbowZoo.Animals
             controllerPetZoo.mecanim.SetBool(ParamEating, true);
             yield return new WaitForSeconds(economyConfig.FeedAnimationSeconds);
             controllerPetZoo.mecanim.SetBool(ParamEating, false);
+            // Lift the head out of Eat before walking away, or the animal glides off in the eating pose.
+            yield return StandUpInPlace(sleepWakeSeconds);
 
             // Eat finished: the bowl is empty again, ready for the next feed.
             if (bowl != null) bowl.SetFull(false);
